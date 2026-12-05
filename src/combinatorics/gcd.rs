@@ -5,10 +5,6 @@
 // Purpose : greatest common divisors and least common multiples
 //
 
-//!
-//! Greatest common divisors and least common multiples.
-//!
-
 /// The greatest common divisor of `a` and `b`.
 ///
 /// `a` and `b` are the two integers.

@@ -6,11 +6,11 @@
 //
 
 mod binomial;
-mod disjoint_sets;
 mod gcd;
 mod permutation;
+mod unionfind;
 
-pub use disjoint_sets::DisjointSets;
+pub use unionfind::DisjointSets;
 
 pub use binomial::binomial;
 pub use gcd::{gcd, lcm};

@@ -5,10 +5,6 @@
 // Purpose : the sign of an index sequence
 //
 
-//!
-//! The sign of an index sequence.
-//!
-
 /// The sign of the index sequence `order`.
 ///
 /// `order` is the sequence. The sign is `1` when the number of pairs `a < b`
