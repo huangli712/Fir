@@ -2,7 +2,775 @@
 // Project : Fir (西湖)
 // File    : src/linalg/mat.rs
 // Author  : Li Huang (email: huangli at caep.cn)
-// Purpose : the dense matrix type and its views
+// Purpose : the dense complex matrix type: storage, constructors, element
+//           access, products, adjoint and norms
 //
 
+//!
 //! The dense matrix `DenseMat` and its views.
+//!
+
+use crate::complex::Complex;
+
+/// Adjoint switch for matrix multiplications.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adjoint {
+    /// Use the matrix as it is.
+    No,
+
+    /// Use the adjoint (conjugate transpose) of the matrix.
+    Yes,
+}
+
+/// Small dense complex matrix, row-major `Vec<Complex>`. Rectangular shapes
+/// are supported; orbital blocks are square (`size()` asserts this).
+#[derive(Clone, PartialEq, Debug)]
+pub struct DenseMat {
+    /// Number of rows.
+    rows: usize,
+
+    /// Number of columns.
+    cols: usize,
+
+    /// Row-major storage of `rows * cols` elements.
+    data: Vec<Complex>,
+}
+
+impl DenseMat {
+    /// Raw row-major element slice.
+    #[inline]
+    pub fn raw(&self) -> &[Complex] {
+        &self.data
+    }
+
+    /// Mutable raw row-major element slice.
+    #[inline]
+    pub fn raw_mut(&mut self) -> &mut [Complex] {
+        &mut self.data
+    }
+
+    /// The matrix as a non-owning view.
+    pub fn as_view(&self) -> MatrixRef<'_> {
+        MatrixRef {
+            rows: self.rows,
+            cols: self.cols,
+            data: &self.data,
+        }
+    }
+
+    /// Zero **square** matrix.
+    ///
+    /// `size` is the matrix size (rows = columns).
+    ///
+    /// # Panics
+    /// Panics when `size` is zero.
+    pub fn zeros(size: usize) -> DenseMat {
+        DenseMat::zeros_shape(size, size)
+    }
+
+    /// Zero matrix of the given shape (row-major).
+    ///
+    /// `rows` is the number of rows and `cols` the number of columns.
+    ///
+    /// # Panics
+    /// Panics when `rows` or `cols` is zero, or when `rows * cols`
+    /// overflows `usize`.
+    pub fn zeros_shape(rows: usize, cols: usize) -> DenseMat {
+        assert!(
+            rows >= 1 && cols >= 1,
+            "DenseMat shape must be >= 1, got {rows}x{cols}"
+        );
+        DenseMat {
+            rows,
+            cols,
+            data: vec![Complex::ZERO; elements(rows, cols)],
+        }
+    }
+
+    /// Identity matrix of the given size.
+    ///
+    /// # Panics
+    /// Panics when `size` is zero.
+    pub fn identity(size: usize) -> DenseMat {
+        let mut m = DenseMat::zeros(size);
+        for i in 0..size {
+            m.data[i * (size + 1)] = Complex::ONE;
+        }
+        m
+    }
+
+    /// Construct from a row-major vector (`rows * cols` elements).
+    ///
+    /// `data` holds the row-major elements.
+    ///
+    /// # Panics
+    /// Panics when the shape is smaller than `1 x 1`, when it does not
+    /// fit in a `usize`, or when `data` does not hold `rows * cols`
+    /// elements.
+    pub fn from_vec(rows: usize, cols: usize, data: Vec<Complex>) -> DenseMat {
+        assert_eq!(
+            data.len(),
+            elements(rows, cols),
+            "DenseMat::from_vec length mismatch"
+        );
+        DenseMat { rows, cols, data }
+    }
+
+    /// Construct from a row-major slice (`rows * cols` elements).
+    ///
+    /// `data` holds the row-major elements.
+    ///
+    /// # Panics
+    /// Panics when the shape is smaller than `1 x 1`, when it does not
+    /// fit in a `usize`, or when `data` does not hold `rows * cols`
+    /// elements.
+    pub fn from_slice(rows: usize, cols: usize, data: &[Complex]) -> DenseMat {
+        assert_eq!(
+            data.len(),
+            elements(rows, cols),
+            "DenseMat::from_slice length mismatch"
+        );
+        DenseMat {
+            rows,
+            cols,
+            data: data.to_vec(),
+        }
+    }
+
+    /// Construct from rows (all rows share the same length).
+    ///
+    /// # Panics
+    /// Panics when there is no row or no column, when a row has another
+    /// length than the first one, or when the shape does not fit in a
+    /// `usize`.
+    pub fn from_rows(rows: &[Vec<Complex>]) -> DenseMat {
+        let nr = rows.len();
+        assert!(nr >= 1, "DenseMat needs at least one row");
+        let nc = rows[0].len();
+        assert!(nc >= 1, "DenseMat needs at least one column");
+        let mut data = Vec::with_capacity(elements(nr, nc));
+        for r in rows {
+            assert_eq!(r.len(), nc, "DenseMat::from_rows ragged input");
+            data.extend_from_slice(r);
+        }
+        DenseMat {
+            rows: nr,
+            cols: nc,
+            data,
+        }
+    }
+
+    /// Construct from a row-major real slice (`rows * cols` elements).
+    ///
+    /// `data` holds the row-major elements.
+    ///
+    /// # Panics
+    /// Panics when the shape is smaller than `1 x 1`, when it does not
+    /// fit in a `usize`, or when `data` does not hold `rows * cols`
+    /// elements.
+    pub fn from_real(rows: usize, cols: usize, data: &[f64]) -> DenseMat {
+        assert_eq!(
+            data.len(),
+            elements(rows, cols),
+            "DenseMat::from_real length mismatch"
+        );
+        DenseMat {
+            rows,
+            cols,
+            data: data.iter().map(|&x| Complex::from(x)).collect(),
+        }
+    }
+
+    /// Number of rows.
+    #[inline]
+    pub fn nrows(&self) -> usize {
+        self.rows
+    }
+
+    /// Number of columns.
+    #[inline]
+    pub fn ncols(&self) -> usize {
+        self.cols
+    }
+
+    /// Dimension of a square matrix (asserts squareness).
+    ///
+    /// # Panics
+    /// Panics when the matrix is not square.
+    #[inline]
+    pub fn size(&self) -> usize {
+        assert_eq!(self.rows, self.cols, "DenseMat::size on non-square matrix");
+        self.rows
+    }
+
+    /// Number of stored elements.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.data.len()
+    }
+
+    /// Whether no element is stored.
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.data.is_empty()
+    }
+
+    /// Element access `(i, j)` (0-based, row-major).
+    ///
+    /// # Panics
+    /// Panics when `(i, j)` is outside the matrix.
+    #[inline]
+    pub fn get(&self, i: usize, j: usize) -> Complex {
+        self.check(i, j, "get");
+        self.data[i * self.cols + j]
+    }
+
+    /// Mutable element access `(i, j)`.
+    ///
+    /// # Panics
+    /// Panics when `(i, j)` is outside the matrix.
+    #[inline]
+    pub fn get_mut(&mut self, i: usize, j: usize) -> &mut Complex {
+        self.check(i, j, "get_mut");
+        &mut self.data[i * self.cols + j]
+    }
+
+    /// Set element `(i, j)`.
+    ///
+    /// `v` is the new element value.
+    ///
+    /// # Panics
+    /// Panics when `(i, j)` is outside the matrix.
+    #[inline]
+    pub fn set(&mut self, i: usize, j: usize, v: Complex) {
+        self.check(i, j, "set");
+        self.data[i * self.cols + j] = v;
+    }
+
+    /// Add `z` to the element `(i, j)`.
+    ///
+    /// `z` is the value added to the element.
+    ///
+    /// # Panics
+    /// Panics when `(i, j)` is outside the matrix.
+    #[inline]
+    pub fn add_to(&mut self, i: usize, j: usize, z: Complex) {
+        self.check(i, j, "add_to");
+        self.data[i * self.cols + j] += z;
+    }
+
+    /// Borrow row `i` as a slice.
+    ///
+    /// # Panics
+    /// Panics when `i` is outside the matrix.
+    #[inline]
+    pub fn row(&self, i: usize) -> &[Complex] {
+        self.check(i, 0, "row");
+        &self.data[i * self.cols..(i + 1) * self.cols]
+    }
+
+    /// Overwrite all elements from `src` (shapes must match).
+    ///
+    /// # Panics
+    /// Panics when the shapes differ.
+    pub fn set_from(&mut self, src: &DenseMat) {
+        assert_eq!(
+            (self.rows, self.cols),
+            (src.rows, src.cols),
+            "DenseMat::set_from shape mismatch"
+        );
+        self.data.copy_from_slice(&src.data);
+    }
+
+    /// Fill with zeros (in place).
+    pub fn zero_mut(&mut self) {
+        self.data.fill(Complex::ZERO);
+    }
+
+    /// Scale all elements by `w` (in place).
+    pub fn scale_mut(&mut self, w: Complex) {
+        for z in self.data.iter_mut() {
+            *z = w * *z;
+        }
+    }
+
+    /// Overwrite the elements from a flat row-major slice of the same
+    /// length (no shape check).
+    ///
+    /// # Panics
+    /// Panics when `src` has another length than the matrix.
+    pub fn copy_flat(&mut self, src: &[Complex]) {
+        self.data.copy_from_slice(src);
+    }
+
+    /// Frobenius norm.
+    pub fn fro_norm(&self) -> f64 {
+        self.fro_norm_sqr().sqrt()
+    }
+
+    /// Squared Frobenius norm.
+    pub fn fro_norm_sqr(&self) -> f64 {
+        self.data.iter().map(|z| z.abs_sqr()).sum()
+    }
+
+    /// Matrix product `self * other`.
+    ///
+    /// # Panics
+    /// Panics when the shapes do not match.
+    pub fn mat_mul(&self, other: &DenseMat) -> DenseMat {
+        assert_eq!(self.cols, other.rows, "DenseMat::mat_mul shape mismatch");
+        let (n, k, m) = (self.rows, self.cols, other.cols);
+        if n == 1 && k == 1 && m == 1 {
+            // the scalar product is the k = 1 loop with a single term
+            let mut out = DenseMat::zeros_shape(1, 1);
+            out.set(0, 0, self.get(0, 0) * other.get(0, 0));
+            return out;
+        }
+        let mut out = DenseMat::zeros_shape(n, m);
+        for i in 0..n {
+            for p in 0..k {
+                let a = self.get(i, p);
+                if a == Complex::ZERO {
+                    continue;
+                }
+                let orow = other.row(p);
+                let orow = &orow[..m];
+                for (j, b) in orow.iter().enumerate() {
+                    let v = a * *b;
+                    *out.get_mut(i, j) += v;
+                }
+            }
+        }
+        out
+    }
+
+    /// Conjugate transpose into a new matrix (`cols x rows`).
+    pub fn adjoint(&self) -> DenseMat {
+        let mut out = DenseMat::zeros_shape(self.cols, self.rows);
+        for i in 0..self.rows {
+            for j in 0..self.cols {
+                out.set(j, i, self.get(i, j).conj());
+            }
+        }
+        out
+    }
+
+    /// In-place conjugate transpose into an existing matrix of the
+    /// transposed shape.
+    ///
+    /// # Panics
+    /// Panics when `out` does not have the transposed shape.
+    pub fn adjoint_into(&self, out: &mut DenseMat) {
+        assert_eq!(
+            (out.rows, out.cols),
+            (self.cols, self.rows),
+            "adjoint_into shape mismatch"
+        );
+        for i in 0..self.rows {
+            for j in 0..self.cols {
+                out.set(j, i, self.get(i, j).conj());
+            }
+        }
+    }
+
+    /// Trace of a square matrix.
+    ///
+    /// # Panics
+    /// Panics when the matrix is not square.
+    pub fn trace(&self) -> Complex {
+        assert_eq!(self.rows, self.cols, "trace on non-square matrix");
+        (0..self.rows).map(|i| self.get(i, i)).sum()
+    }
+
+    /// In-place scaling by a real factor.
+    ///
+    /// `s` is the real factor.
+    pub fn scale(&mut self, s: f64) {
+        for z in &mut self.data {
+            *z = z.scale(s);
+        }
+    }
+
+    /// In-place `self += alpha * other`.
+    ///
+    /// # Panics
+    /// Panics when the shapes differ.
+    pub fn axpy(&mut self, alpha: f64, other: &DenseMat) {
+        assert_eq!(
+            (self.rows, self.cols),
+            (other.rows, other.cols),
+            "DenseMat::axpy shape mismatch"
+        );
+        for (a, b) in self.data.iter_mut().zip(&other.data) {
+            *a += b.scale(alpha);
+        }
+    }
+
+    /// Whether the square matrix is Hermitian within `tol`; the diagonal
+    /// entries are not compared with their conjugates.
+    ///
+    /// # Panics
+    /// Panics when the matrix is not square.
+    pub fn is_hermitian(&self, tol: f64) -> bool {
+        assert_eq!(self.rows, self.cols, "is_hermitian on non-square matrix");
+        for i in 0..self.rows {
+            for j in (i + 1)..self.cols {
+                if (self.get(i, j) - self.get(j, i).conj()).abs() > tol {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// Assert `(i, j)` is inside the matrix.
+    fn check(&self, i: usize, j: usize, what: &str) {
+        assert!(
+            i < self.rows && j < self.cols,
+            "DenseMat::{what}: ({i}, {j}) is outside a {}x{} matrix",
+            self.rows,
+            self.cols
+        );
+    }
+}
+
+/// A borrowed view of a row-major `rows * cols` slice.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MatrixRef<'a> {
+    /// Number of rows.
+    rows: usize,
+
+    /// Number of columns.
+    cols: usize,
+
+    /// Row-major storage of `rows * cols` elements.
+    data: &'a [Complex],
+}
+
+impl<'a> MatrixRef<'a> {
+    /// View the row-major slice `data` as a `rows * cols` matrix.
+    ///
+    /// # Panics
+    /// Panics when the shape is smaller than `1 x 1`, when it does not
+    /// fit in a `usize`, or when `data` does not hold `rows * cols`
+    /// elements.
+    pub fn new(rows: usize, cols: usize, data: &'a [Complex]) -> MatrixRef<'a> {
+        assert_eq!(
+            data.len(),
+            elements(rows, cols),
+            "MatrixRef::new length mismatch"
+        );
+        MatrixRef { rows, cols, data }
+    }
+
+    /// Number of rows.
+    pub fn nrows(&self) -> usize {
+        self.rows
+    }
+
+    /// Number of columns.
+    pub fn ncols(&self) -> usize {
+        self.cols
+    }
+
+    /// Element `(i, j)`.
+    ///
+    /// # Panics
+    /// Panics when `(i, j)` is outside the matrix.
+    pub fn get(&self, i: usize, j: usize) -> Complex {
+        assert!(
+            i < self.rows && j < self.cols,
+            "MatrixRef::get: ({i}, {j}) is outside a {}x{} matrix",
+            self.rows,
+            self.cols
+        );
+        self.data[i * self.cols + j]
+    }
+}
+
+/// Return `w * m` for a complex scalar `w` (leaves `m` unchanged).
+pub fn scale_c(m: &DenseMat, w: Complex) -> DenseMat {
+    DenseMat::from_vec(
+        m.nrows(),
+        m.ncols(),
+        m.raw().iter().map(|&z| z * w).collect(),
+    )
+}
+
+/// `dst += w * src` for a complex scalar `w`.
+///
+/// # Panics
+/// Panics when the shapes of `dst` and `src` differ.
+pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
+    assert!(
+        (dst.nrows(), dst.ncols()) == (src.nrows(), src.ncols()),
+        "axpy_c: shape mismatch"
+    );
+    for (dz, sz) in dst.raw_mut().iter_mut().zip(src.raw()) {
+        *dz += w * *sz;
+    }
+}
+
+/// `dst += w * src` from a flat row-major slice of the same length.
+///
+/// # Panics
+/// Panics when the lengths of `dst` and `src` differ.
+pub fn axpy_c_flat(dst: &mut DenseMat, w: Complex, src: &[Complex]) {
+    assert!(dst.len() == src.len(), "axpy_c_flat: length mismatch");
+    for (dz, sz) in dst.raw_mut().iter_mut().zip(src) {
+        *dz += w * *sz;
+    }
+}
+
+/// Number of elements a `rows * cols` matrix holds.
+///
+/// # Panics
+/// Panics when `rows` or `cols` is zero, or when the product overflows
+/// `usize`.
+fn elements(rows: usize, cols: usize) -> usize {
+    assert!(
+        rows >= 1 && cols >= 1,
+        "DenseMat: shape must be >= 1, got {rows}x{cols}"
+    );
+    match rows.checked_mul(cols) {
+        Some(n) => n,
+        None => panic!("DenseMat: shape {rows}x{cols} overflows usize"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fixed 2 x 2 complex matrix for the tests.
+    fn fixed_2x2_matrix() -> DenseMat {
+        DenseMat::from_rows(&[
+            vec![Complex::new(1.0, 1.0), Complex::new(2.0, 0.0)],
+            vec![Complex::new(0.0, -1.0), Complex::new(3.0, 2.0)],
+        ])
+    }
+
+    /// Zero, identity and slice constructors; shape, element and row access.
+    #[test]
+    fn constructors_and_access() {
+        let z = DenseMat::zeros(3);
+        assert_eq!(z.len(), 9);
+        assert_eq!(z.get(2, 2), Complex::ZERO);
+        let id = DenseMat::identity(3);
+        for i in 0..3 {
+            for j in 0..3 {
+                assert_eq!(
+                    id.get(i, j),
+                    if i == j { Complex::ONE } else { Complex::ZERO }
+                );
+            }
+        }
+        assert_eq!(id.trace(), Complex::new(3.0, 0.0));
+        let fs = DenseMat::from_slice(1, 2, &[Complex::ONE, Complex::I]);
+        assert_eq!(fs.get(0, 1), Complex::I);
+        assert_eq!(fixed_2x2_matrix().size(), 2);
+        assert_eq!(fixed_2x2_matrix().row(0)[1], Complex::new(2.0, 0.0));
+        // rectangular shapes
+        let r = DenseMat::zeros_shape(2, 3);
+        assert_eq!((r.nrows(), r.ncols()), (2, 3));
+        assert_eq!(r.len(), 6);
+        assert_eq!(r.row(1).len(), 3);
+    }
+
+    /// Products and adjoints of rectangular matrices.
+    #[test]
+    fn rectangular_product() {
+        let a = DenseMat::from_rows(&[vec![
+            Complex::new(1.0, 0.0),
+            Complex::new(2.0, 0.0),
+            Complex::new(0.0, 1.0),
+        ]]);
+        let b = DenseMat::from_rows(&[
+            vec![Complex::new(1.0, 1.0), Complex::new(0.0, 0.0)],
+            vec![Complex::new(2.0, -1.0), Complex::new(1.0, 0.0)],
+            vec![Complex::new(0.0, 1.0), Complex::new(3.0, 1.0)],
+        ]);
+        let c = a.mat_mul(&b); // 1x2
+        assert_eq!((c.nrows(), c.ncols()), (1, 2));
+        assert!((c.get(0, 0) - Complex::new(4.0, -1.0)).abs() < 1e-15);
+        assert!((c.get(0, 1) - Complex::new(1.0, 3.0)).abs() < 1e-15);
+        // adjoint of 1x3 -> 3x1
+        let at = a.adjoint();
+        assert_eq!((at.nrows(), at.ncols()), (3, 1));
+        assert_eq!(at.get(2, 0), Complex::new(0.0, -1.0));
+        // adjoint_into writes the full adjoint
+        let mut out = DenseMat::zeros_shape(2, 3);
+        b.adjoint_into(&mut out);
+        for i in 0..2 {
+            for j in 0..3 {
+                assert_eq!(out.get(i, j), b.get(j, i).conj());
+            }
+        }
+    }
+
+    /// Products against hand-computed values and the adjoint product rule.
+    #[test]
+    fn products_match_hand_computation() {
+        let a = fixed_2x2_matrix();
+        let b = DenseMat::from_rows(&[
+            vec![Complex::new(0.0, 1.0), Complex::new(1.0, 0.0)],
+            vec![Complex::new(2.0, 2.0), Complex::new(-1.0, 0.0)],
+        ]);
+        // a * b (hand computed)
+        let ab = a.mat_mul(&b);
+        assert!((ab.get(0, 0) - Complex::new(3.0, 5.0)).abs() < 1e-15);
+        assert!((ab.get(0, 1) - Complex::new(-1.0, 1.0)).abs() < 1e-15);
+        assert!((ab.get(1, 0) - Complex::new(3.0, 10.0)).abs() < 1e-15);
+        assert!((ab.get(1, 1) - Complex::new(-3.0, -3.0)).abs() < 1e-15);
+        // (a*b).adjoint == b.adjoint * a.adjoint
+        let lhs = ab.adjoint();
+        let rhs = b.adjoint().mat_mul(&a.adjoint());
+        assert!((lhs.get(1, 0) - rhs.get(1, 0)).abs() < 1e-15);
+        assert!((lhs.fro_norm() - rhs.fro_norm()).abs() < 1e-15);
+        // a * b^dagger and a^dagger * b (hand computed)
+        for (i, j, want) in [
+            (0, 0, Complex::new(3.0, -1.0)),
+            (0, 1, Complex::new(2.0, 0.0)),
+            (1, 0, Complex::new(2.0, 2.0)),
+            (1, 1, Complex::new(-5.0, -4.0)),
+        ] {
+            assert!((a.mat_mul(&b.adjoint()).get(i, j) - want).abs() < 1e-15);
+        }
+        for (i, j, want) in [
+            (0, 0, Complex::new(-1.0, 3.0)),
+            (0, 1, Complex::new(1.0, -2.0)),
+            (1, 0, Complex::new(10.0, 4.0)),
+            (1, 1, Complex::new(-1.0, 2.0)),
+        ] {
+            assert!((a.adjoint().mat_mul(&b).get(i, j) - want).abs() < 1e-15);
+        }
+    }
+
+    /// Real scaling, `axpy`, the Frobenius norm and the Hermitian check.
+    #[test]
+    fn scale_axpy_norm_hermitian() {
+        let mut a = fixed_2x2_matrix();
+        let b = a.clone();
+        a.scale(2.0);
+        for i in 0..2 {
+            for j in 0..2 {
+                assert_eq!(a.get(i, j), b.get(i, j) * Complex::new(2.0, 0.0));
+            }
+        }
+        a.axpy(-0.5, &b);
+        for i in 0..2 {
+            for j in 0..2 {
+                assert_eq!(a.get(i, j), b.get(i, j) * Complex::new(1.5, 0.0));
+            }
+        }
+        // fro norm of identity 2x2 = sqrt(2)
+        assert!((DenseMat::identity(2).fro_norm() - 2.0f64.sqrt()).abs() < 1e-15);
+        let h = DenseMat::from_rows(&[
+            vec![Complex::new(1.0, 0.0), Complex::new(2.0, 1.0)],
+            vec![Complex::new(2.0, -1.0), Complex::new(3.0, 0.0)],
+        ]);
+        assert!(h.is_hermitian(1e-14));
+    }
+
+    /// Copying from another matrix and multiplication by the identity.
+    #[test]
+    fn set_from_and_identity_mul() {
+        let mut a = DenseMat::zeros(2);
+        a.set_from(&fixed_2x2_matrix());
+        assert_eq!(a, fixed_2x2_matrix());
+        let id = DenseMat::identity(2);
+        assert_eq!(id.mat_mul(&a), a);
+        assert_eq!(a.mat_mul(&id), a);
+    }
+
+    /// Constructors, element access and the real conversion round-trip.
+    #[test]
+    fn construction_and_access() {
+        let mut m = DenseMat::zeros_shape(2, 3);
+        assert_eq!((m.nrows(), m.ncols()), (2, 3));
+        m.set(1, 2, Complex::new(1.0, -1.0));
+        m.add_to(1, 2, Complex::new(0.5, 1.0));
+        assert_eq!(m.get(1, 2), Complex::new(1.5, 0.0));
+        assert_eq!(m.raw()[3 + 2], Complex::new(1.5, 0.0));
+        let eye = DenseMat::identity(3);
+        for i in 0..3 {
+            for j in 0..3 {
+                let expected = if i == j { Complex::ONE } else { Complex::ZERO };
+                assert_eq!(eye.get(i, j), expected);
+            }
+        }
+        let r = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(r.get(0, 1), Complex::from(2.0));
+        let v = DenseMat::from_vec(2, 2, r.raw().to_vec());
+        assert_eq!(v, r);
+    }
+
+    /// Views share the elements with the matrix they view.
+    #[test]
+    fn views() {
+        let m = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
+        let view = m.as_view();
+        assert_eq!((view.nrows(), view.ncols()), (2, 2));
+        assert_eq!(view.get(1, 0), Complex::from(3.0));
+        let direct = MatrixRef::new(1, 4, m.raw());
+        assert_eq!(direct.get(0, 3), Complex::from(4.0));
+    }
+
+    /// Out-of-range access is a programming error.
+    #[test]
+    #[should_panic(expected = "outside")]
+    fn get_outside() {
+        let _ = DenseMat::zeros(2).get(2, 0);
+    }
+
+    /// A slice of the wrong length is a programming error.
+    #[test]
+    #[should_panic(expected = "length mismatch")]
+    fn wrong_length() {
+        let _ = MatrixRef::new(2, 2, &[Complex::ZERO; 3]);
+    }
+
+    /// `from_real`, `add_to` and the two views on a literal 2 x 3 case.
+    #[test]
+    fn from_real_add_to_and_view() {
+        let mut m = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!((m.nrows(), m.ncols()), (2, 3));
+        m.add_to(0, 2, Complex::new(0.0, 1.0));
+        assert_eq!(m.get(0, 2), Complex::new(3.0, 1.0));
+        assert_eq!(m.as_view().get(1, 0), Complex::from(4.0));
+        let view = MatrixRef::new(3, 2, m.raw());
+        assert_eq!((view.nrows(), view.ncols()), (3, 2));
+        assert_eq!(view.get(1, 0), Complex::new(3.0, 1.0));
+        assert_eq!(view.get(2, 1), Complex::from(6.0));
+    }
+
+    /// An access outside the matrix names the method and the shape.
+    #[test]
+    #[should_panic(expected = "DenseMat::get: (1, 3) is outside a 2x3 matrix")]
+    fn out_of_range_access_panics() {
+        let _ = DenseMat::zeros_shape(2, 3).get(1, 3);
+    }
+
+    /// A zero shape is rejected by a constructor.
+    #[test]
+    #[should_panic(expected = "DenseMat: shape must be >= 1")]
+    fn zero_shape_panics() {
+        let _ = DenseMat::from_vec(0, 2, vec![]);
+    }
+
+    /// A shape whose element count overflows `usize` is rejected.
+    #[test]
+    #[should_panic(expected = "overflows usize")]
+    fn overflow_shape_panics() {
+        let _ = DenseMat::zeros_shape(usize::MAX, 2);
+    }
+
+    /// `axpy_c` rejects matrices of different shapes.
+    #[test]
+    #[should_panic(expected = "axpy_c: shape mismatch")]
+    fn axpy_c_shape_mismatch_panics() {
+        let mut dst = DenseMat::zeros(2);
+        let src = DenseMat::zeros_shape(2, 3);
+        axpy_c(&mut dst, Complex::ONE, &src);
+    }
+}
