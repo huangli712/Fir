@@ -229,7 +229,6 @@ impl Mul<Complex> for f64 {
 }
 
 /// Assert two complex numbers are close within `tol` (absolute).
-/// Assert two complex numbers are close within `tol` (absolute).
 #[cfg(test)]
 fn assert_close(actual: Complex, expected: Complex, tol: f64, what: &str) {
     let d = (actual - expected).abs();
