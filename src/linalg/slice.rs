@@ -6,7 +6,9 @@
 //           reductions of complex and real slices
 //
 
+//!
 //! Slice-level kernels and max-abs reductions.
+//!
 
 use crate::complex::Complex;
 
@@ -23,6 +25,8 @@ pub fn slice_incr_by(dst: &mut [Complex], src: &[Complex]) {
 
 /// `dst += alpha * src` element-wise.
 ///
+/// `alpha` is the complex factor.
+///
 /// # Panics
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn slice_incr_scaled(dst: &mut [Complex], src: &[Complex], alpha: Complex) {
@@ -33,6 +37,8 @@ pub fn slice_incr_scaled(dst: &mut [Complex], src: &[Complex], alpha: Complex) {
 }
 
 /// `dst *= a` element-wise.
+///
+/// `dst` is the slice to scale and `a` the complex factor.
 pub fn slice_smul(dst: &mut [Complex], a: Complex) {
     for z in dst.iter_mut() {
         *z *= a;

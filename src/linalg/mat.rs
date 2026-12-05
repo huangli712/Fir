@@ -101,6 +101,8 @@ impl DenseMat {
 
     /// Construct from a row-major vector (`rows * cols` elements).
     ///
+    /// `rows` is the number of rows and `cols` the number of columns.
+    ///
     /// `data` holds the row-major elements.
     ///
     /// # Panics
@@ -117,6 +119,8 @@ impl DenseMat {
     }
 
     /// Construct from a row-major slice (`rows * cols` elements).
+    ///
+    /// `rows` is the number of rows and `cols` the number of columns.
     ///
     /// `data` holds the row-major elements.
     ///
@@ -138,6 +142,8 @@ impl DenseMat {
     }
 
     /// Construct from rows (all rows share the same length).
+    ///
+    /// `rows` holds the rows of the matrix; every row shares the length of the first one.
     ///
     /// # Panics
     /// Panics when there is no row or no column, when a row has another
@@ -161,6 +167,8 @@ impl DenseMat {
     }
 
     /// Construct from a row-major real slice (`rows * cols` elements).
+    ///
+    /// `rows` is the number of rows and `cols` the number of columns.
     ///
     /// `data` holds the row-major elements.
     ///
@@ -217,6 +225,8 @@ impl DenseMat {
 
     /// Element access `(i, j)` (0-based, row-major).
     ///
+    /// `i` is the row index and `j` the column index.
+    ///
     /// # Panics
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
@@ -227,6 +237,8 @@ impl DenseMat {
 
     /// Mutable element access `(i, j)`.
     ///
+    /// `i` is the row index and `j` the column index.
+    ///
     /// # Panics
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
@@ -236,6 +248,8 @@ impl DenseMat {
     }
 
     /// Set element `(i, j)`.
+    ///
+    /// `i` is the row index and `j` the column index.
     ///
     /// `v` is the new element value.
     ///
@@ -248,6 +262,8 @@ impl DenseMat {
     }
 
     /// Add `z` to the element `(i, j)`.
+    ///
+    /// `i` is the row index and `j` the column index.
     ///
     /// `z` is the value added to the element.
     ///
@@ -314,6 +330,8 @@ impl DenseMat {
     }
 
     /// Matrix product `self * other`.
+    ///
+    /// `other` is the right factor.
     ///
     /// # Panics
     /// Panics when the shapes do not match.
@@ -393,6 +411,8 @@ impl DenseMat {
 
     /// In-place `self += alpha * other`.
     ///
+    /// `alpha` is the real factor and `other` the matrix added.
+    ///
     /// # Panics
     /// Panics when the shapes differ.
     pub fn axpy(&mut self, alpha: f64, other: &DenseMat) {
@@ -450,6 +470,8 @@ pub struct MatrixRef<'a> {
 impl<'a> MatrixRef<'a> {
     /// View the row-major slice `data` as a `rows * cols` matrix.
     ///
+    /// `rows` is the number of rows and `cols` the number of columns.
+    ///
     /// # Panics
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
@@ -474,6 +496,8 @@ impl<'a> MatrixRef<'a> {
     }
 
     /// Element `(i, j)`.
+    ///
+    /// `i` is the row index and `j` the column index.
     ///
     /// # Panics
     /// Panics when `(i, j)` is outside the matrix.
@@ -512,6 +536,8 @@ pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
 }
 
 /// `dst += w * src` from a flat row-major slice of the same length.
+///
+/// `w` is the complex factor and `src` the elements added.
 ///
 /// # Panics
 /// Panics when the lengths of `dst` and `src` differ.
