@@ -1,0 +1,7 @@
+# local agent tooling
+.omo
+.cortexkit
+.codegraph
+
+# Rust build artifacts
+/target/
