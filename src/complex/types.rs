@@ -39,6 +39,8 @@ impl Complex {
     }
 
     /// Construct from polar coordinates `(r, theta)`.
+    ///
+    /// `r` is the modulus and `theta` the argument.
     #[inline]
     pub fn from_polar(r: f64, theta: f64) -> Complex {
         Complex::new(r * theta.cos(), r * theta.sin())
