@@ -16,3 +16,5 @@ pub use lu::{
     lu_factor, lu_factor_into, lu_factor_real, lu_solve, lu_solve_mat, lu_solve_mat_into,
     lu_solve_real, mat_inv, mat_inv_real,
 };
+
+pub use eigh::{eigh, eigh_symmetric};
