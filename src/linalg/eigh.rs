@@ -246,8 +246,8 @@ fn rotate(a: &mut DenseMat, v: &mut DenseMat, p: usize, q: usize) {
 mod tests {
     use super::*;
 
-    use crate::rng::{Lcg, Rng, SplitMix64};
     use crate::linalg::eigh;
+    use crate::rng::{Lcg, Rng, SplitMix64};
 
     /// Run `eigh`, check `A V = V diag(w)`, `V^dagger V = I` and ascending
     /// eigenvalues, and return the result.
