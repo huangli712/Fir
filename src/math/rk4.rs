@@ -44,8 +44,10 @@ impl Rk4 {
     /// Performs one step of size `h` from `(t, y)` and stores the result in
     /// `y`.
     ///
-    /// `rhs` must overwrite every element of its third argument with the
-    /// derivative at `(t, y)`. `h` is not checked.
+    /// `t` is the time and `y` the state on entry, which holds the advanced
+    /// state on return. `rhs` must overwrite every element of its third
+    /// argument with the derivative at its first two arguments. `h` is the
+    /// step size; it is not checked.
     ///
     /// # Panics
     /// Panics when the length of `y` differs from `dim`.
@@ -83,8 +85,6 @@ mod tests {
     use super::*;
 
     use std::cell::Cell;
-
-    use crate::complex::Complex;
 
     /// Feynman `tests/peierls.rs:90-96`: the arithmetic of the Runge-Kutta
     /// loop of `propagator`, with the stage arrays spelled out.
