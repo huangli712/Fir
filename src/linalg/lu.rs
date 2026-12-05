@@ -82,6 +82,8 @@ pub fn lu_factor_real(a: &mut [f64], n: usize) -> Option<Vec<usize>> {
 /// In-place LU factorization into a reused pivot buffer; `a` is overwritten
 /// with the compact L\U storage.
 ///
+/// `piv` is the reused pivot buffer; it is cleared and holds the pivot table on return.
+///
 /// # Panics
 /// Panics on a non-square matrix, or on an exactly singular matrix
 /// (programming error).
@@ -122,6 +124,8 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
 
 /// Solve `A x = b` given the factorization `lu` (L\U storage) and its
 /// pivot table; the solution is returned.
+///
+/// `piv` is the pivot table returned by the factorization.
 ///
 /// # Panics
 /// Panics when `lu` is not square or `b` does not hold `n` elements
@@ -165,7 +169,7 @@ pub fn lu_solve_real(lu: &[f64], n: usize, piv: &[usize], b: &[f64]) -> Vec<f64>
     let len = n.checked_mul(n);
     assert!(
         b.len() == n && len == Some(lu.len()) && piv.len() == n,
-        "lu_solve_real: rhs length mismatch"
+        "lu_solve_real: b, lu and piv must hold n, n * n and n elements"
     );
     let mut x: Vec<f64> = b.to_vec();
     apply_piv_real(&mut x, piv);
@@ -191,6 +195,8 @@ pub fn lu_solve_real(lu: &[f64], n: usize, piv: &[usize], b: &[f64]) -> Vec<f64>
 /// Solve `A X = B` with a matrix right-hand side (column-wise; `b` may
 /// be rectangular `n x m`).
 ///
+/// `lu` is the factorization (L\U storage), `piv` its pivot table and `b` the matrix on the right-hand side.
+///
 /// # Panics
 /// Panics under the conditions of `lu_solve_mat_into`.
 pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
@@ -202,6 +208,8 @@ pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
 
 /// `lu_solve_mat` into a reused `out`; `col` is the scratch that holds
 /// the current right-hand-side column.
+///
+/// `piv` is the pivot table returned by the factorization.
 ///
 /// # Panics
 /// Panics when `b` does not have `n` rows, or when `out` does not have the
@@ -289,8 +297,7 @@ fn apply_piv_real(b: &mut [f64], piv: &[usize]) {
 mod tests {
     use super::*;
 
-    use crate::rng::Lcg;
-    use crate::rng::Rng;
+    use crate::rng::{Lcg, Rng};
 
     /// A deterministic, moderately conditioned complex matrix with the real
     /// part `1/(i+j+1)` and the imaginary part `1/(i+j+2)` of entry `(i, j)`.
@@ -568,9 +575,10 @@ mod tests {
         let _ = lu_factor_real(&mut a, 2);
     }
 
-    /// A right-hand side of the wrong length is rejected.
+    /// A right-hand side of the wrong length is rejected; the lengths of
+    /// `lu` and `piv` are guarded by the same assertion.
     #[test]
-    #[should_panic(expected = "lu_solve_real: rhs length mismatch")]
+    #[should_panic(expected = "lu_solve_real: b, lu and piv must hold n, n * n and n elements")]
     fn real_rhs_panics() {
         let mut lu = [2.0, 1.0, 1.0, 3.0];
         let piv = lu_factor_real(&mut lu, 2).expect("not singular");
