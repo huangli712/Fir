@@ -7,10 +7,6 @@
 //           summation, Display and Debug
 //
 
-//!
-//! Elementary functions of `Complex`.
-//!
-
 use std::fmt::{Debug, Display, Formatter, Result};
 use std::iter::Sum;
 
@@ -120,10 +116,12 @@ impl Complex {
     }
 }
 
-impl Sum for Complex {
-    /// Fold the iterator over `+`, starting from zero.
-    fn sum<I: Iterator<Item = Complex>>(iter: I) -> Complex {
-        iter.fold(Complex::ZERO, |a, b| a + b)
+impl Debug for Complex {
+    /// Write `Complex(re, im)`.
+    ///
+    /// `f` is the formatter.
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "Complex({}, {})", self.re, self.im)
     }
 }
 
@@ -142,12 +140,10 @@ impl Display for Complex {
     }
 }
 
-impl Debug for Complex {
-    /// Write `Complex(re, im)`.
-    ///
-    /// `f` is the formatter.
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        write!(f, "Complex({}, {})", self.re, self.im)
+impl Sum for Complex {
+    /// Fold the iterator over `+`, starting from zero.
+    fn sum<I: Iterator<Item = Complex>>(iter: I) -> Complex {
+        iter.fold(Complex::ZERO, |a, b| a + b)
     }
 }
 

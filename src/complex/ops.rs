@@ -6,10 +6,6 @@
 //           in-place forms, and the mixed real arithmetic
 //
 
-//!
-//! Arithmetic operators of `Complex`.
-//!
-
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use crate::complex::Complex;

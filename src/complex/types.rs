@@ -6,10 +6,6 @@
 //           conversions
 //
 
-//!
-//! The `Complex` type and its conversions.
-//!
-
 /// Double-precision complex number `z = re + i im`.
 #[derive(Clone, Copy, PartialEq, Default)]
 pub struct Complex {
