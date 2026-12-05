@@ -1,0 +1,59 @@
+//
+// Project : Fir (西湖)
+// File    : src/lib.rs
+// Author  : Li Huang (email: huangli at caep.cn)
+// Purpose : crate root: the crate documentation and the module tree
+//
+
+//!
+//! Fir
+//!
+//! `Fir` is a Rust crate of physics-agnostic utilities for scientific
+//! computing. It collects the tools that several scientific computing
+//! projects share, without any physics-specific code, including:
+//!
+//! * complex-number arithmetic (`complex`)
+//! * deterministic pseudo-random generators (`rng`)
+//! * dense complex and real linear algebra (`linalg`)
+//! * Gauss-Legendre rules, an RK4 integrator, bisection, linspace and
+//!   extrema (`math`)
+//! * binomial coefficients, gcd and lcm, permutation signs and disjoint
+//!   sets (`combinatorics`)
+//! * C-style `%e` and `%g` number formatting (`format`)
+//! * atomic file writing (`fs`)
+//! * a TOML-subset parser with typed accessors (`toml`)
+//! * closeness assertions and temporary-path guards for tests (`testing`)
+//! * benchmark environment information (`sys`)
+//!
+
+#![forbid(unsafe_code)]
+
+/// Integer combinatorics: binomial coefficients, gcd and lcm, permutation signs, disjoint sets.
+pub mod combinatorics;
+
+/// Complex-number arithmetic.
+pub mod complex;
+
+/// C-style `%e` and `%g` number formatting.
+pub mod format;
+
+/// Atomic file writing.
+pub mod fs;
+
+/// Dense complex and real linear algebra.
+pub mod linalg;
+
+/// Small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection, linspace and extrema.
+pub mod math;
+
+/// Deterministic pseudo-random generators.
+pub mod rng;
+
+/// Benchmark environment information.
+pub mod sys;
+
+/// Closeness assertions and temporary-path guards for tests.
+pub mod testing;
+
+/// A TOML-subset parser with typed accessors.
+pub mod toml;
