@@ -17,6 +17,8 @@ use crate::linalg::DenseMat;
 /// `w` sorted in ascending order and `V` unitary (columns are the
 /// eigenvectors).
 ///
+/// `a` is the Hermitian matrix to decompose.
+///
 /// Complex cyclic Jacobi with true unitary two-point rotations (the
 /// rotation carries the phase of `a[p][q]`). Convergence is measured with
 /// the off-diagonal Frobenius norm relative to the full norm. The Hermitian
@@ -246,7 +248,6 @@ fn rotate(a: &mut DenseMat, v: &mut DenseMat, p: usize, q: usize) {
 mod tests {
     use super::*;
 
-    use crate::linalg::eigh;
     use crate::rng::{Lcg, Rng, SplitMix64};
 
     /// Run `eigh`, check `A V = V diag(w)`, `V^dagger V = I` and ascending
