@@ -168,6 +168,13 @@ mod tests {
         }
     }
 
+    /// A rule without points is rejected.
+    #[test]
+    #[should_panic(expected = "gauss_legendre: n must be positive")]
+    fn gauss_legendre_zero_points_panics() {
+        gauss_legendre(0);
+    }
+
     /// `P_0` to `P_5` against the explicit formulas, and the derivative
     /// column against a central difference.
     #[test]
@@ -195,12 +202,5 @@ mod tests {
                 "P'{n}({x}): {dp} instead of {reference}"
             );
         }
-    }
-
-    /// A rule without points is rejected.
-    #[test]
-    #[should_panic(expected = "gauss_legendre: n must be positive")]
-    fn gauss_legendre_zero_points_panics() {
-        gauss_legendre(0);
     }
 }
