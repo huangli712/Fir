@@ -1,6 +1,12 @@
+# editor and system backups
+*~
+*.swp
+.DS_Store
+
 # local agent tooling
 .omo
 .cortexkit
+.octeam
 .codegraph
 
 # Rust build artifacts
