@@ -10,5 +10,6 @@ mod temp;
 
 pub use temp::{TempDir, TempFile};
 
-pub use close::{assert_close, assert_close_complex, assert_close_complex_slices, assert_close_slices};
+pub use close::{assert_close, assert_close_slices};
+pub use close::{assert_close_complex, assert_close_complex_slices};
 pub use close::{is_close, is_close_complex};
