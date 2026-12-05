@@ -5,7 +5,9 @@
 // Purpose : deterministic pseudo-random generators
 //
 
+//!
 //! Deterministic pseudo-random generators.
+//!
 
 use std::f64::consts::PI;
 
