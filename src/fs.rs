@@ -5,10 +5,6 @@
 // Purpose : atomic file writing
 //
 
-//!
-//! Atomic file writing.
-//!
-
 use std::fs::OpenOptions;
 use std::io::{BufWriter, Error, ErrorKind, Write};
 use std::path::{Path, PathBuf};
