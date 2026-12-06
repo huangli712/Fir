@@ -12,6 +12,7 @@ use std::time::UNIX_EPOCH;
 /// The date of today in UTC as `YYYYMMDD`.
 ///
 /// # Panics
+///
 /// Panics when the clock is before the unix epoch.
 pub fn date_stamp() -> String {
     let secs = SystemTime::now()
