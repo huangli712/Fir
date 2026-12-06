@@ -24,7 +24,7 @@ pub fn cpu_model() -> String {
 mod tests {
     use super::*;
 
-    use crate::sys::rustc::rustc_version;
+    use crate::sys::rustc_version;
 
     /// Both strings are non-empty on Linux; the content is not asserted.
     #[cfg(target_os = "linux")]
