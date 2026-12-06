@@ -7,8 +7,7 @@
 
 use crate::rng::Rng;
 
-/// The 64-bit linear congruential generator of nQIST and Feynman, with one
-/// `u64` of state.
+/// A 64-bit linear congruential generator with one `u64` of state.
 pub struct Lcg(u64);
 
 impl Lcg {
@@ -143,8 +142,7 @@ mod tests {
     }
 
     /// `Lcg`: the interleaved `to_bits` patterns of the first four
-    /// `rand_complex(2.0)` draws (the Feynman helper `random`) for three
-    /// seeds.
+    /// `rand_complex(2.0)` draws for three seeds.
     #[test]
     fn lcg_rand_complex_golden() {
         let table: [(u64, [u64; 8]); 3] = [
@@ -200,10 +198,9 @@ mod tests {
         }
     }
 
-    /// `Lcg`: the first twelve `random_index(7)` values (the Feynman
-    /// helper) for two seeds.
+    /// `Lcg`: the first twelve `random_index(7)` values for two seeds.
     #[test]
-    fn lcg_random_usize_golden() {
+    fn lcg_random_index_golden() {
         let table: [(u64, [usize; 12]); 2] = [
             (0x5, [0, 4, 4, 1, 5, 5, 3, 5, 5, 2, 1, 4]),
             (0x2a, [1, 2, 0, 2, 0, 5, 5, 6, 3, 6, 6, 2]),
@@ -215,8 +212,7 @@ mod tests {
         }
     }
 
-    /// The nQIST convention: a complex draw of `Lcg` is two `next_f64`
-    /// draws, the real part first.
+    /// A complex draw of `Lcg` is two `next_f64` draws, the real part first.
     #[test]
     fn next_f64_matches_the_golden_table() {
         for (seed, expected) in lcg_next_f64_table() {
