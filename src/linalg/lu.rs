@@ -2,12 +2,12 @@
 // Project : Fir (西湖)
 // File    : src/linalg/lu.rs
 // Author  : Li Huang (email: huangli at caep.cn)
-// Purpose : LU factorization with partial pivoting (solve/inverse) for
-//           complex matrices and real row-major slices
+// Purpose : LU factorization with partial pivoting and triangular solves
+//           for complex matrices and real row-major slices
 //
 
 //!
-//! LU factorization, triangular solves and matrix inverses.
+//! LU factorization and triangular solves.
 //!
 
 use crate::complex::Complex;
@@ -237,42 +237,6 @@ pub fn lu_solve_mat_into(
     }
 }
 
-/// Matrix inverse via LU.
-///
-/// `a` is the matrix to invert.
-///
-/// # Panics
-/// Panics on a non-square or an exactly singular matrix (programming error).
-pub fn mat_inv(a: &DenseMat) -> DenseMat {
-    let mut lu = a.clone();
-    let piv = lu_factor(&mut lu);
-    lu_solve_mat(&lu, &piv, &DenseMat::identity(a.size()))
-}
-
-/// Matrix inverse via LU of a row-major `n x n` real matrix.
-///
-/// `a` is the matrix to invert and `n` its dimension.
-///
-/// `None` when the factorization is `None` (the matrix is singular).
-///
-/// # Panics
-/// Panics under the conditions of `lu_factor_real`.
-pub fn mat_inv_real(a: &[f64], n: usize) -> Option<Vec<f64>> {
-    let mut lu = a.to_vec();
-    let piv = lu_factor_real(&mut lu, n)?;
-    let mut out = vec![0.0; lu.len()];
-    let mut e = vec![0.0; n];
-    for j in 0..n {
-        e.fill(0.0);
-        e[j] = 1.0;
-        let sol = lu_solve_real(&lu, n, &piv, &e);
-        for (i, v) in sol.iter().enumerate() {
-            out[i * n + j] = *v;
-        }
-    }
-    Some(out)
-}
-
 /// Apply the pivot table to a right-hand-side vector (in place):
 /// performs the same row interchanges the factorization did.
 fn apply_piv(b: &mut [Complex], piv: &[usize]) {
@@ -297,7 +261,7 @@ fn apply_piv_real(b: &mut [f64], piv: &[usize]) {
 mod tests {
     use super::*;
 
-    use crate::rng::{Lcg, Rng};
+    use crate::linalg::inv::mat_inv_real;
 
     /// A deterministic, moderately conditioned complex matrix with the real
     /// part `1/(i+j+1)` and the imaginary part `1/(i+j+2)` of entry `(i, j)`.
@@ -322,19 +286,6 @@ mod tests {
         m
     }
 
-    /// A real matrix of the shape `n x n`: the real part of a draw of
-    /// `rand_complex(1.0)` per entry, in row-major order, plus `n` on the
-    /// diagonal.
-    fn real_matrix(n: usize, rng: &mut Lcg) -> Vec<f64> {
-        let mut a = vec![0.0; n * n];
-        for i in 0..n {
-            for j in 0..n {
-                a[i * n + j] = rng.rand_complex(1.0).re + if i == j { n as f64 } else { 0.0 };
-            }
-        }
-        a
-    }
-
     /// The product of a row-major `n x n` real matrix and a vector.
     fn real_mat_vec(a: &[f64], n: usize, v: &[f64]) -> Vec<f64> {
         let mut out = vec![0.0; n];
@@ -344,51 +295,6 @@ mod tests {
             }
         }
         out
-    }
-
-    /// The inverse of the ill-conditioned 3 x 3 Hilbert matrix is recovered
-    /// to a relative error below 1e-10.
-    #[test]
-    fn hilbert3_relative_error() {
-        // Classic ill-conditioned Hilbert 3x3: the inverse entries are
-        // exact integers; every entry is recovered relatively to 1e-10
-        let mut h = DenseMat::zeros(3);
-        for i in 0..3 {
-            for j in 0..3 {
-                h.set(i, j, Complex::new(1.0 / ((i + j + 1) as f64), 0.0));
-            }
-        }
-        let inv = mat_inv(&h);
-        let want = [
-            [9.0, -36.0, 30.0],
-            [-36.0, 192.0, -180.0],
-            [30.0, -180.0, 180.0],
-        ];
-        for (i, row) in want.iter().enumerate() {
-            for (j, w) in row.iter().enumerate() {
-                let got = inv.get(i, j);
-                let err = (got - Complex::new(*w, 0.0)).abs() / w.abs();
-                assert!(err < 1e-10, "({i}, {j}): {got} vs {w}");
-            }
-        }
-    }
-
-    /// `A * A^-1` is the identity for a well-conditioned matrix.
-    #[test]
-    fn inverse_roundtrip() {
-        let a = hilbert_plus_identity(5);
-        let inv = mat_inv(&a);
-        let id = a.mat_mul(&inv);
-        for i in 0..5 {
-            for j in 0..5 {
-                let want = if i == j { Complex::ONE } else { Complex::ZERO };
-                assert!(
-                    (id.get(i, j) - want).abs() < 1e-12,
-                    "A*A^-1[{i}][{j}] = {:?}",
-                    id.get(i, j)
-                );
-            }
-        }
     }
 
     /// The solve residual is below 1e-13 for the sizes 1 to 8.
@@ -494,45 +400,6 @@ mod tests {
         }
     }
 
-    /// `A * A^-1` is the identity for real matrices of the sizes 1 to 6.
-    #[test]
-    fn real_inverse_roundtrip() {
-        for n in 1..=6 {
-            let mut rng = Lcg::new(7);
-            let a = real_matrix(n, &mut rng);
-            let inv = mat_inv_real(&a, n).expect("the diagonal dominates: not singular");
-            for i in 0..n {
-                for j in 0..n {
-                    let mut s = 0.0;
-                    for k in 0..n {
-                        s += a[i * n + k] * inv[k * n + j];
-                    }
-                    let want = if i == j { 1.0 } else { 0.0 };
-                    assert!((s - want).abs() < 1e-10, "n={n}: ({i}, {j}) = {s}");
-                }
-            }
-        }
-    }
-
-    /// The real inverse is the real part of the complex inverse of the same
-    /// matrix, whose imaginary part is zero.
-    #[test]
-    fn real_matches_complex() {
-        for n in 1..=6 {
-            let mut rng = Lcg::new(7);
-            let a = real_matrix(n, &mut rng);
-            let inv = mat_inv_real(&a, n).expect("the diagonal dominates: not singular");
-            let c = mat_inv(&DenseMat::from_real(n, n, &a));
-            for i in 0..n {
-                for j in 0..n {
-                    let z = c.get(i, j);
-                    assert!((z.re - inv[i * n + j]).abs() <= 1e-12, "n={n}: ({i}, {j})");
-                    assert!(z.im == 0.0, "n={n}: ({i}, {j}) is not real");
-                }
-            }
-        }
-    }
-
     /// A singular real matrix gives `None`: a rank-one matrix and the zero
     /// matrix.
     #[test]
@@ -543,28 +410,6 @@ mod tests {
         assert!(lu_factor_real(&mut zero, 2).is_none());
         assert!(mat_inv_real(&[1.0, 2.0, 2.0, 4.0], 2).is_none());
         assert!(mat_inv_real(&[0.0; 9], 3).is_none());
-    }
-
-    /// The lower-triangular basis inverts to the known matrix.
-    #[test]
-    fn real_lattice_inverse() {
-        let h = 0.8660254037844386;
-        let a = [1.0, 0.0, 0.0, 0.5, h, 0.0, 0.5, h, 1.0];
-        let want = [
-            1.0,
-            0.0,
-            0.0,
-            -0.5773502691896258,
-            1.1547005383792515,
-            0.0,
-            0.0,
-            -1.0,
-            1.0,
-        ];
-        let inv = mat_inv_real(&a, 3).expect("the basis is not singular");
-        for (got, want) in inv.iter().zip(&want) {
-            assert!((got - want).abs() < 1e-14, "got {got}, want {want}");
-        }
     }
 
     /// A slice whose length is not `n * n` is rejected.
