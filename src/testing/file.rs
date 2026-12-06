@@ -23,8 +23,9 @@ impl TempFile {
     /// path is an error; it is never overwritten.
     ///
     /// # Errors
-    /// Returns an error when `path` exists or cannot be created, or when
-    /// the write fails; the file is then removed.
+    ///
+    /// Returns an error when `path` exists or cannot be created. When the
+    /// write fails, the error is returned and the file is removed.
     pub fn write(path: &Path, contents: &str) -> Result<TempFile, Error> {
         let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
         if let Err(e) = file.write_all(contents.as_bytes()) {
@@ -49,20 +50,24 @@ impl TempFile {
 }
 
 impl Drop for TempFile {
+    /// Removes the file; a failing removal is ignored.
     fn drop(&mut self) {
         let _ = remove_file(&self.0);
     }
 }
 
 impl Deref for TempFile {
+    /// The path is the target of the dereference.
     type Target = Path;
 
+    /// The path of the file.
     fn deref(&self) -> &Path {
         &self.0
     }
 }
 
 impl AsRef<Path> for TempFile {
+    /// The path of the file.
     fn as_ref(&self) -> &Path {
         &self.0
     }

@@ -27,8 +27,10 @@ impl TempDir {
     /// must be a single file-name component.
     ///
     /// # Errors
-    /// Returns an error when `tag` is not a single file-name component, or
-    /// when the directory cannot be created.
+    ///
+    /// Returns an error when `tag` is not a single file-name component, when
+    /// the directory cannot be created, or when no free name is found within
+    /// 100 attempts.
     pub fn new(tag: &str) -> Result<TempDir, Error> {
         if tag.is_empty() || tag == "." || tag == ".." || tag.contains('/') {
             return Err(Error::new(
@@ -68,20 +70,24 @@ impl TempDir {
 }
 
 impl Drop for TempDir {
+    /// Removes the directory with its content; a failing removal is ignored.
     fn drop(&mut self) {
         let _ = remove_dir_all(&self.0);
     }
 }
 
 impl Deref for TempDir {
+    /// The path is the target of the dereference.
     type Target = Path;
 
+    /// The path of the directory.
     fn deref(&self) -> &Path {
         &self.0
     }
 }
 
 impl AsRef<Path> for TempDir {
+    /// The path of the directory.
     fn as_ref(&self) -> &Path {
         &self.0
     }
