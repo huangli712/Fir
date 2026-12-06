@@ -38,8 +38,6 @@ impl Rng for Xorshift64 {
 mod tests {
     use super::*;
 
-    use crate::rng::traits::{bits, raw};
-
     /// `Xorshift64`: the first eight raw outputs for four seeds.
     #[test]
     fn xorshift64_golden() {
@@ -98,7 +96,9 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            assert_eq!(raw(8, || Xorshift64::new(seed)), expected, "seed {seed:#x}");
+            let mut rng = Xorshift64::new(seed);
+            let got: Vec<u64> = (0..8).map(|_| rng.next_u64()).collect();
+            assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
 
@@ -131,7 +131,8 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            let got = bits(6, || Xorshift64::new(seed), Rng::next_f64);
+            let mut rng = Xorshift64::new(seed);
+            let got: Vec<u64> = (0..6).map(|_| rng.next_f64().to_bits()).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }

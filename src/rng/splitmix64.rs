@@ -5,7 +5,7 @@
 // Purpose : the splitmix64 generator
 //
 
-use crate::rng::traits::Rng;
+use crate::rng::Rng;
 
 /// The splitmix64 generator of KadanoffBaym, with one `u64` of state.
 pub struct SplitMix64(u64);
@@ -32,8 +32,6 @@ impl Rng for SplitMix64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::rng::traits::{bits, complex_bits, raw};
 
     /// The step agrees with an independent implementation: the first
     /// four outputs for the state 0.
@@ -112,7 +110,9 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            assert_eq!(raw(8, || SplitMix64::new(seed)), expected, "seed {seed:#x}");
+            let mut rng = SplitMix64::new(seed);
+            let got: Vec<u64> = (0..8).map(|_| rng.next_u64()).collect();
+            assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
 
@@ -156,7 +156,8 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            let got = bits(6, || SplitMix64::new(seed), Rng::next_f64);
+            let mut rng = SplitMix64::new(seed);
+            let got: Vec<u64> = (0..6).map(|_| rng.next_f64().to_bits()).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
@@ -190,7 +191,8 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            let got = bits(6, || SplitMix64::new(seed), Rng::randn);
+            let mut rng = SplitMix64::new(seed);
+            let got: Vec<u64> = (0..6).map(|_| rng.randn().to_bits()).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
@@ -228,7 +230,13 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            let got = complex_bits(4, || SplitMix64::new(seed), 2.0);
+            let mut rng = SplitMix64::new(seed);
+            let got: Vec<u64> = (0..4)
+                .flat_map(|_| {
+                    let z = rng.rand_complex(2.0);
+                    [z.re.to_bits(), z.im.to_bits()]
+                })
+                .collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
