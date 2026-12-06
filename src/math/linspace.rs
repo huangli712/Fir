@@ -5,10 +5,6 @@
 // Purpose : equidistant points
 //
 
-//!
-//! Equidistant points.
-//!
-
 /// `n` equidistant points from `a` to `b`.
 ///
 /// `a` is the first point, `b` the last one and `n` the number of points.
