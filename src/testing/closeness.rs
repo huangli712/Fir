@@ -8,6 +8,9 @@
 use crate::complex::Complex;
 
 /// Rejects a tolerance that is negative or not finite.
+///
+/// `atol` and `rtol` are the tolerances and `name` the function named in
+/// the message.
 fn check_tolerances(atol: f64, rtol: f64, name: &str) {
     assert!(
         atol.is_finite() && atol >= 0.0 && rtol.is_finite() && rtol >= 0.0,
@@ -20,7 +23,7 @@ fn check_tolerances(atol: f64, rtol: f64, name: &str) {
 /// `a` and `b` are the two values, `atol` the absolute and `rtol` the
 /// relative tolerance.
 ///
-/// Close means `a == b`, or else - only when both operands are finite -
+/// Close means `a == b` or, when both operands are finite,
 /// `|a - b| <= atol + rtol * |b|`. Equal infinities are therefore close,
 /// unequal infinities and any NaN are not; the finiteness requirement is
 /// essential, because `rtol * |b|` is infinite for an infinite `b`. When
@@ -28,6 +31,7 @@ fn check_tolerances(atol: f64, rtol: f64, name: &str) {
 /// halved (exact for normal values) and the halved values are compared.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite.
 pub fn is_close(a: f64, b: f64, atol: f64, rtol: f64) -> bool {
     check_tolerances(atol, rtol, "is_close");
@@ -53,7 +57,7 @@ pub fn is_close(a: f64, b: f64, atol: f64, rtol: f64) -> bool {
 /// `a` and `b` are the two values, `atol` the absolute and `rtol` the
 /// relative tolerance.
 ///
-/// Close means `a == b`, or else - only when both operands are finite -
+/// Close means `a == b` or, when both operands are finite,
 /// `|a - b| <= atol + rtol * |b|` with the modulus. Equal infinities are
 /// therefore close, unequal infinities and any NaN are not. When the
 /// modulus of `a - b`, that of `b`, or the tolerance is not finite, both
@@ -62,6 +66,7 @@ pub fn is_close(a: f64, b: f64, atol: f64, rtol: f64) -> bool {
 /// overflow.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite.
 pub fn is_close_complex(a: Complex, b: Complex, atol: f64, rtol: f64) -> bool {
     check_tolerances(atol, rtol, "is_close_complex");
@@ -91,6 +96,7 @@ pub fn is_close_complex(a: Complex, b: Complex, atol: f64, rtol: f64) -> bool {
 /// message.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite, or when `a` is not
 /// close to `b`.
 pub fn assert_close(a: f64, b: f64, atol: f64, rtol: f64, what: &str) {
@@ -110,6 +116,7 @@ pub fn assert_close(a: f64, b: f64, atol: f64, rtol: f64, what: &str) {
 /// message.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite, or when `a` is not
 /// close to `b`.
 pub fn assert_close_complex(a: Complex, b: Complex, atol: f64, rtol: f64, what: &str) {
@@ -129,6 +136,7 @@ pub fn assert_close_complex(a: Complex, b: Complex, atol: f64, rtol: f64, what: 
 /// failing element is reported as `{what}[{k}]`. Empty slices are close.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite, when the lengths
 /// differ, or when an element of `a` is not close to its counterpart.
 pub fn assert_close_slices(a: &[f64], b: &[f64], atol: f64, rtol: f64, what: &str) {
@@ -152,6 +160,7 @@ pub fn assert_close_slices(a: &[f64], b: &[f64], atol: f64, rtol: f64, what: &st
 /// failing element is reported as `{what}[{k}]`. Empty slices are close.
 ///
 /// # Panics
+///
 /// Panics when a tolerance is negative or not finite, when the lengths
 /// differ, or when an element of `a` is not close to its counterpart.
 pub fn assert_close_complex_slices(a: &[Complex], b: &[Complex], atol: f64, rtol: f64, what: &str) {
@@ -172,7 +181,7 @@ pub fn assert_close_complex_slices(a: &[Complex], b: &[Complex], atol: f64, rtol
 mod tests {
     use super::*;
 
-    /// The table of the task for the real predicate.
+    /// A table of cases for the real predicate.
     #[test]
     fn is_close_table() {
         let table = [
@@ -197,7 +206,7 @@ mod tests {
         }
     }
 
-    /// The table of the task for the complex predicate.
+    /// A table of cases for the complex predicate.
     #[test]
     fn is_close_complex_table() {
         let z = Complex::new(1.0, 2.0);
