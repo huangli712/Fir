@@ -5,11 +5,11 @@
 // Purpose : the max of two f64 that lets a NaN operand win
 //
 
-/// `f64::max` that lets a NaN operand win (an error made of NaN fails).
+/// `f64::max` that lets a NaN operand win, so that a NaN is not hidden.
 ///
 /// `a` and `b` are the two operands. The result differs from `f64::max`
-/// when an operand is a NaN; `f64::maximum`, which behaves this way, is not
-/// stable on the project toolchain.
+/// when an operand is a NaN; `f64::maximum`, which behaves this way, needs
+/// a nightly feature.
 pub fn nan_max(a: f64, b: f64) -> f64 {
     if b.is_nan() || b > a { b } else { a }
 }
