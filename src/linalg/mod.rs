@@ -20,4 +20,4 @@ pub use inv::{mat_inv, mat_inv_real};
 pub use lu::{lu_factor, lu_factor_into, lu_factor_real};
 pub use lu::{lu_solve, lu_solve_mat, lu_solve_mat_into, lu_solve_real};
 pub use mat::{axpy_c, axpy_c_flat, scale_c};
-pub use slice::{slice_dotc, slice_incr_by, slice_incr_scaled, slice_normsq, slice_smul};
+pub use slice::{slice_dotc, slice_incr_by, slice_incr_scaled, slice_norm_sqr, slice_scale};

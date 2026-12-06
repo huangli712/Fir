@@ -20,7 +20,7 @@ pub enum Adjoint {
 }
 
 /// Small dense complex matrix, row-major `Vec<Complex>`. Rectangular shapes
-/// are supported; orbital blocks are square (`size()` asserts this).
+/// are supported; orbital blocks are square (`dim()` asserts this).
 #[derive(Clone, PartialEq, Debug)]
 pub struct DenseMat {
     /// Number of rows.
@@ -36,13 +36,13 @@ pub struct DenseMat {
 impl DenseMat {
     /// Raw row-major element slice.
     #[inline]
-    pub fn raw(&self) -> &[Complex] {
+    pub fn as_slice(&self) -> &[Complex] {
         &self.data
     }
 
     /// Mutable raw row-major element slice.
     #[inline]
-    pub fn raw_mut(&mut self) -> &mut [Complex] {
+    pub fn as_slice_mut(&mut self) -> &mut [Complex] {
         &mut self.data
     }
 
@@ -239,8 +239,8 @@ impl DenseMat {
     /// # Panics
     /// Panics when the matrix is not square.
     #[inline]
-    pub fn size(&self) -> usize {
-        assert_eq!(self.rows, self.cols, "DenseMat::size on non-square matrix");
+    pub fn dim(&self) -> usize {
+        assert_eq!(self.rows, self.cols, "DenseMat::dim on non-square matrix");
         self.rows
     }
 
@@ -515,7 +515,7 @@ pub fn scale_c(m: &DenseMat, w: Complex) -> DenseMat {
     DenseMat::from_vec(
         m.nrows(),
         m.ncols(),
-        m.raw().iter().map(|&z| z * w).collect(),
+        m.as_slice().iter().map(|&z| z * w).collect(),
     )
 }
 
@@ -528,7 +528,7 @@ pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
         (dst.nrows(), dst.ncols()) == (src.nrows(), src.ncols()),
         "axpy_c: shape mismatch"
     );
-    for (dz, sz) in dst.raw_mut().iter_mut().zip(src.raw()) {
+    for (dz, sz) in dst.as_slice_mut().iter_mut().zip(src.as_slice()) {
         *dz += w * *sz;
     }
 }
@@ -541,7 +541,7 @@ pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn axpy_c_flat(dst: &mut DenseMat, w: Complex, src: &[Complex]) {
     assert!(dst.len() == src.len(), "axpy_c_flat: length mismatch");
-    for (dz, sz) in dst.raw_mut().iter_mut().zip(src) {
+    for (dz, sz) in dst.as_slice_mut().iter_mut().zip(src) {
         *dz += w * *sz;
     }
 }
@@ -592,7 +592,7 @@ mod tests {
         assert_eq!(id.trace(), Complex::new(3.0, 0.0));
         let fs = DenseMat::from_slice(1, 2, &[Complex::ONE, Complex::I]);
         assert_eq!(fs.get(0, 1), Complex::I);
-        assert_eq!(fixed_2x2_matrix().size(), 2);
+        assert_eq!(fixed_2x2_matrix().dim(), 2);
         assert_eq!(fixed_2x2_matrix().row(0)[1], Complex::new(2.0, 0.0));
         // rectangular shapes
         let r = DenseMat::zeros_shape(2, 3);
@@ -715,7 +715,7 @@ mod tests {
         m.set(1, 2, Complex::new(1.0, -1.0));
         m.add_to(1, 2, Complex::new(0.5, 1.0));
         assert_eq!(m.get(1, 2), Complex::new(1.5, 0.0));
-        assert_eq!(m.raw()[3 + 2], Complex::new(1.5, 0.0));
+        assert_eq!(m.as_slice()[3 + 2], Complex::new(1.5, 0.0));
         let eye = DenseMat::identity(3);
         for i in 0..3 {
             for j in 0..3 {
@@ -725,7 +725,7 @@ mod tests {
         }
         let r = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
         assert_eq!(r.get(0, 1), Complex::from(2.0));
-        let v = DenseMat::from_vec(2, 2, r.raw().to_vec());
+        let v = DenseMat::from_vec(2, 2, r.as_slice().to_vec());
         assert_eq!(v, r);
     }
 
@@ -774,7 +774,7 @@ mod tests {
         m.add_to(0, 2, Complex::new(0.0, 1.0));
         assert_eq!(m.get(0, 2), Complex::new(3.0, 1.0));
         assert_eq!(m.as_view().get(1, 0), Complex::from(4.0));
-        let view = MatrixRef::new(3, 2, m.raw());
+        let view = MatrixRef::new(3, 2, m.as_slice());
         assert_eq!((view.nrows(), view.ncols()), (3, 2));
         assert_eq!(view.get(1, 0), Complex::new(3.0, 1.0));
         assert_eq!(view.get(2, 1), Complex::from(6.0));

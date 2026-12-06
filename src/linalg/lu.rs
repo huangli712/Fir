@@ -16,7 +16,7 @@ use crate::linalg::DenseMat;
 /// # Panics
 /// Panics on an exactly singular matrix (programming error).
 pub fn lu_factor(a: &mut DenseMat) -> Vec<usize> {
-    let mut piv = Vec::with_capacity(a.size());
+    let mut piv = Vec::with_capacity(a.dim());
     lu_factor_into(a, &mut piv);
     piv
 }
@@ -84,7 +84,7 @@ pub fn lu_factor_real(a: &mut [f64], n: usize) -> Option<Vec<usize>> {
 /// Panics on a non-square matrix, or on an exactly singular matrix
 /// (programming error).
 pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
-    let n = a.size();
+    let n = a.dim();
     piv.clear();
     piv.reserve(n);
     for k in 0..n {
@@ -127,7 +127,7 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
 /// Panics when `lu` is not square or `b` does not hold `n` elements
 /// (`n` the size of `lu`).
 pub fn lu_solve(lu: &DenseMat, piv: &[usize], b: &[Complex]) -> Vec<Complex> {
-    let n = lu.size();
+    let n = lu.dim();
     assert_eq!(b.len(), n, "lu_solve: rhs length mismatch");
     let mut x: Vec<Complex> = b.to_vec();
     apply_piv(&mut x, piv);
@@ -196,7 +196,7 @@ pub fn lu_solve_real(lu: &[f64], n: usize, piv: &[usize], b: &[f64]) -> Vec<f64>
 /// # Panics
 /// Panics under the conditions of `lu_solve_mat_into`.
 pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
-    let mut out = DenseMat::zeros_shape(lu.size(), b.ncols());
+    let mut out = DenseMat::zeros_shape(lu.dim(), b.ncols());
     let mut col = Vec::new();
     lu_solve_mat_into(lu, piv, b, &mut out, &mut col);
     out
@@ -217,7 +217,7 @@ pub fn lu_solve_mat_into(
     out: &mut DenseMat,
     col: &mut Vec<Complex>,
 ) {
-    let n = lu.size();
+    let n = lu.dim();
     assert_eq!(b.nrows(), n, "lu_solve_mat: rhs size mismatch");
     let m = b.ncols();
     col.clear();
