@@ -257,7 +257,7 @@ fn apply_piv_real(b: &mut [f64], piv: &[usize]) {
 mod tests {
     use super::*;
 
-    use crate::linalg::inv::mat_inv_real;
+    use crate::linalg::mat_inv_real;
 
     /// A deterministic, moderately conditioned complex matrix with the real
     /// part `1/(i+j+1)` and the imaginary part `1/(i+j+2)` of entry `(i, j)`.

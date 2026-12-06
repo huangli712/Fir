@@ -7,7 +7,7 @@
 //
 
 use crate::complex::Complex;
-use crate::linalg::view::MatrixRef;
+use crate::linalg::MatrixRef;
 
 /// Adjoint switch for matrix multiplications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
