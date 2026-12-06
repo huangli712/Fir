@@ -6,11 +6,8 @@
 //           access, products, adjoint and norms
 //
 
-//!
-//! The dense matrix `DenseMat` and its views.
-//!
-
 use crate::complex::Complex;
+use crate::linalg::view::MatrixRef;
 
 /// Adjoint switch for matrix multiplications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,11 +48,7 @@ impl DenseMat {
 
     /// The matrix as a non-owning view.
     pub fn as_view(&self) -> MatrixRef<'_> {
-        MatrixRef {
-            rows: self.rows,
-            cols: self.cols,
-            data: &self.data,
-        }
+        MatrixRef::new(self.rows, self.cols, &self.data)
     }
 
     /// Zero **square** matrix.
@@ -454,64 +447,6 @@ impl DenseMat {
     }
 }
 
-/// A borrowed view of a row-major `rows * cols` slice.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MatrixRef<'a> {
-    /// Number of rows.
-    rows: usize,
-
-    /// Number of columns.
-    cols: usize,
-
-    /// Row-major storage of `rows * cols` elements.
-    data: &'a [Complex],
-}
-
-impl<'a> MatrixRef<'a> {
-    /// View the row-major slice `data` as a `rows * cols` matrix.
-    ///
-    /// `rows` is the number of rows and `cols` the number of columns.
-    ///
-    /// # Panics
-    /// Panics when the shape is smaller than `1 x 1`, when it does not
-    /// fit in a `usize`, or when `data` does not hold `rows * cols`
-    /// elements.
-    pub fn new(rows: usize, cols: usize, data: &'a [Complex]) -> MatrixRef<'a> {
-        assert_eq!(
-            data.len(),
-            elements(rows, cols),
-            "MatrixRef::new length mismatch"
-        );
-        MatrixRef { rows, cols, data }
-    }
-
-    /// Number of rows.
-    pub fn nrows(&self) -> usize {
-        self.rows
-    }
-
-    /// Number of columns.
-    pub fn ncols(&self) -> usize {
-        self.cols
-    }
-
-    /// Element `(i, j)`.
-    ///
-    /// `i` is the row index and `j` the column index.
-    ///
-    /// # Panics
-    /// Panics when `(i, j)` is outside the matrix.
-    pub fn get(&self, i: usize, j: usize) -> Complex {
-        assert!(
-            i < self.rows && j < self.cols,
-            "MatrixRef::get: ({i}, {j}) is outside a {}x{} matrix",
-            self.rows,
-            self.cols
-        );
-        self.data[i * self.cols + j]
-    }
-}
-
 /// Return `w * m` for a complex scalar `w` (leaves `m` unchanged).
 pub fn scale_c(m: &DenseMat, w: Complex) -> DenseMat {
     DenseMat::from_vec(
@@ -553,7 +488,7 @@ pub fn axpy_c_flat(dst: &mut DenseMat, w: Complex, src: &[Complex]) {
 /// # Panics
 /// Panics when `rows` or `cols` is zero, or when the product overflows
 /// `usize`.
-fn elements(rows: usize, cols: usize) -> usize {
+pub(super) fn elements(rows: usize, cols: usize) -> usize {
     assert!(
         rows >= 1 && cols >= 1,
         "DenseMat: shape must be >= 1, got {rows}x{cols}"
@@ -731,29 +666,11 @@ mod tests {
         assert_eq!(v, r);
     }
 
-    /// Views share the elements with the matrix they view.
-    #[test]
-    fn views() {
-        let m = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
-        let view = m.as_view();
-        assert_eq!((view.nrows(), view.ncols()), (2, 2));
-        assert_eq!(view.get(1, 0), Complex::from(3.0));
-        let direct = MatrixRef::new(1, 4, m.raw());
-        assert_eq!(direct.get(0, 3), Complex::from(4.0));
-    }
-
     /// Out-of-range access is a programming error.
     #[test]
     #[should_panic(expected = "outside")]
     fn get_outside() {
         let _ = DenseMat::zeros(2).get(2, 0);
-    }
-
-    /// A slice of the wrong length is a programming error.
-    #[test]
-    #[should_panic(expected = "length mismatch")]
-    fn wrong_length() {
-        let _ = MatrixRef::new(2, 2, &[Complex::ZERO; 3]);
     }
 
     /// `from_real`, `add_to` and the two views on a literal 2 x 3 case.
