@@ -5,19 +5,18 @@
 // Purpose : C-style number formatting
 //
 
-//!
-//! C-style `%e` and `%g` number formatting.
-//!
-
-/// C-style `%.{digits}e`: scientific notation with `digits` fractional
-/// digits and a signed exponent of at least two digits
-/// (`4.16666666666666685e-01` for 17 digits); NaN and the infinities are
-/// written as C printf does (`nan`, `inf`, `-inf`).
+/// C-style `%.{digits}e` of `x`: scientific notation.
+///
+/// The mantissa carries `digits` fractional digits and the exponent is
+/// signed with at least two digits (`4.16666666666666685e-01` for 17
+/// digits). NaN and the infinities are written as C printf does (`nan`,
+/// `inf` and `-inf`).
 ///
 /// `x` is the number to format and `digits` the number of fractional
 /// digits.
 ///
 /// # Panics
+///
 /// Panics when `digits` is not in `1..=17`.
 pub fn fmt_e(x: f64, digits: usize) -> String {
     assert!(
@@ -42,18 +41,27 @@ pub fn fmt_e(x: f64, digits: usize) -> String {
     format!("{mant}e{esign}{:02}", e.abs())
 }
 
-/// C `%.{digits}g` formatting of a float: `digits` significant digits,
-/// fixed notation for exponents in `-4..digits`, scientific notation
-/// otherwise (C `%g` semantics); NaN and the infinities are written as C
-/// printf does. The decimal exponent is taken from the `%.{digits - 1}e`
-/// form, so a value just below a power of ten is not rounded onto the
-/// power by `log10`. Trailing zeros are stripped from the fractional part
-/// only, and `-0` is written as `0`.
+/// C-style `%.17e` of `x`: scientific notation with 17 fractional digits.
+///
+/// `x` is the number to format.
+pub fn fmt_e17(x: f64) -> String {
+    fmt_e(x, 17)
+}
+
+/// C-style `%.{digits}g` of `x`: `digits` significant digits.
+///
+/// Fixed notation is used for decimal exponents in `-4..digits` and
+/// scientific notation otherwise (C `%g` semantics). The exponent is taken
+/// from the `%.{digits - 1}e` form, so a value just below a power of ten is
+/// not rounded onto the power by `log10`. Trailing zeros are stripped from
+/// the fractional part only, and `-0` is written as `0`. NaN and the
+/// infinities are written as C printf does.
 ///
 /// `x` is the number to format and `digits` the number of significant
 /// digits.
 ///
 /// # Panics
+///
 /// Panics when `digits` is not in `1..=17`.
 pub fn fmt_g(x: f64, digits: usize) -> String {
     assert!(
@@ -118,32 +126,19 @@ pub fn fmt_g(x: f64, digits: usize) -> String {
     }
 }
 
-/// C-style `%.17e` of `x`, the spelling of the values in the reference
-/// files.
+/// C-style `%.6g` of `x`: 6 significant digits, the default formatting of
+/// a `double` by C++ `std::ostream`.
 ///
 /// `x` is the number to format.
-pub fn fmt_e17(x: f64) -> String {
-    fmt_e(x, 17)
+pub fn fmt_g6(x: f64) -> String {
+    fmt_g(x, 6)
 }
 
-/// C `%.17g` of `x`: the shortest representation with 17 significant
-/// digits.
+/// C-style `%.17g` of `x`: 17 significant digits.
 ///
 /// `x` is the number to format.
 pub fn fmt_g17(x: f64) -> String {
     fmt_g(x, 17)
-}
-
-/// C `%.6g` of `x`: 6 significant digits, the default formatting of a
-/// `double` by C++ `std::ostream`.
-///
-/// `x` is the number to format.
-///
-/// The output follows C printf, so it differs from the `fmt_g6` of nQIST
-/// for the values of `[1e5, 1e6)` whose fixed form has no decimals and ends
-/// with a zero (`100000` against `1`).
-pub fn fmt_g6(x: f64) -> String {
-    fmt_g(x, 6)
 }
 
 #[cfg(test)]
@@ -154,7 +149,7 @@ mod tests {
 
     use crate::rng::{Rng, SplitMix64};
 
-    /// The values of the task with their C `%.17g` and `%.6g` spellings.
+    /// Sample values with their C `%.17g` and `%.6g` spellings.
     const TABLE: [(f64, &str, &str); 26] = [
         (0.0, "0", "0"),
         (-0.0, "0", "0"),
@@ -186,7 +181,8 @@ mod tests {
         ((PI * 1e14).trunc() / 1e14, "3.14159265358979", "3.14159"),
     ];
 
-    /// KadanoffBaym `src/io/format.rs:32-49`: `fmt_e17`, verbatim.
+    /// Reference `%.17e` formatter written out for the fixed 17 digits, the
+    /// comparison target of the 17-digit tests.
     fn fmt_e17_reference(x: f64) -> String {
         if !x.is_finite() {
             // C printf style; Rust's f64 parser accepts these tokens back
@@ -206,7 +202,8 @@ mod tests {
         format!("{mant}e{esign}{:02}", e.abs())
     }
 
-    /// KadanoffBaym `src/io/format.rs:59-115`: `fmt_g17`, verbatim.
+    /// Reference `%.17g` formatter written out for the fixed 17 digits, the
+    /// comparison target of the 17-digit tests.
     fn fmt_g17_reference(x: f64) -> String {
         if x == 0.0 {
             return "0".to_string();
@@ -265,7 +262,8 @@ mod tests {
         }
     }
 
-    /// nQIST `src/io.rs:468-492`: `fmt_g6`, verbatim.
+    /// Reference `%.6g` formatter that trims the trailing zeros of the whole
+    /// fixed form, so that `100000` becomes `1`.
     fn fmt_g6_reference(x: f64) -> String {
         if x == 0.0 {
             return "0".to_string();
@@ -292,11 +290,10 @@ mod tests {
         }
     }
 
-    /// KadanoffBaym `fmt_e17_printf_scientific`: 17 decimals and the printf
-    /// exponent.
+    /// `fmt_e17`: 17 decimals and the printf exponent.
     #[test]
     fn fmt_e17_printf_scientific() {
-        // values and their C printf("%.17e") outputs (gcc probe)
+        // values and their C printf("%.17e") outputs
         assert_eq!(fmt_e17(0.0), "0.00000000000000000e+00");
         assert_eq!(fmt_e17(-0.0), "-0.00000000000000000e+00");
         assert_eq!(fmt_e17(0.5), "5.00000000000000000e-01");
@@ -315,8 +312,7 @@ mod tests {
         }
     }
 
-    /// KadanoffBaym `fmt_g17_notational_boundaries`: the specials and the
-    /// switch to the scientific notation.
+    /// `fmt_g17`: the specials and the switch to the scientific notation.
     #[test]
     fn fmt_g17_notational_boundaries() {
         // zero and non-finite specials, written as C printf does
@@ -328,7 +324,7 @@ mod tests {
         assert_eq!(fmt_g17(-2.5), "-2.5");
         assert_eq!(fmt_g17(1.0 / 3.0), "0.33333333333333331");
         // exp = 16 stays fixed, exp = 17 switches to scientific;
-        // integer zeros survive (C probe verified)
+        // the integer zeros survive
         assert_eq!(fmt_g17(1e16), "10000000000000000");
         assert_eq!(fmt_g17(1.5e16), "15000000000000000");
         assert_eq!(fmt_g17(9999999999999998.0), "9999999999999998");
@@ -342,16 +338,14 @@ mod tests {
         assert_eq!(fmt_g17(1e-4), "0.0001");
         assert_eq!(fmt_g17(1.2345678901234567e-4), "0.00012345678901234567");
         // a value just below a power of ten keeps the exponent of the
-        // power minus one (C probe verified)
+        // power minus one
         assert_eq!(fmt_g17(9.999999999999999e-5), "9.9999999999999991e-05");
         assert_eq!(fmt_g17(9.999999999999998e16), "99999999999999984");
     }
 
-    /// nQIST `fmt_g6_matches_cpp_cout`: samples of the C++ `std::ostream`
-    /// default formatting.
+    /// `fmt_g6`: samples of the C++ `std::ostream` default formatting.
     #[test]
     fn fmt_g6_matches_cpp_cout() {
-        // samples taken from the PPSC run.log references
         assert_eq!(fmt_g6(16.8995), "16.8995");
         assert_eq!(fmt_g6(10.0125), "10.0125");
         assert_eq!(fmt_g6(2.00111), "2.00111");
@@ -405,8 +399,8 @@ mod tests {
         }
     }
 
-    /// Bit-exact with the two KadanoffBaym functions, on the table and on
-    /// 20000 random finite values.
+    /// `fmt_e` and `fmt_g` at 17 digits equal the 17-digit references on
+    /// the table and on 20000 random finite values.
     #[test]
     fn matches_the_17_digit_reference() {
         for (x, _, _) in TABLE {
@@ -426,9 +420,10 @@ mod tests {
         }
     }
 
-    /// Equal to the nQIST `fmt_g6` outside its defect: for a value whose
-    /// `%.5e` exponent is 5 the fixed form has no decimals, and the nQIST
-    /// function strips the trailing zeros of the integer part.
+    /// `fmt_g` at 6 digits equals the 6-digit reference outside its defect:
+    /// for a value whose `%.5e` exponent is 5 the fixed form has no
+    /// decimals, and the reference strips the trailing zeros of the integer
+    /// part there.
     #[test]
     fn matches_the_6_digit_reference_outside_the_defect() {
         for (x, _, g6) in TABLE {
