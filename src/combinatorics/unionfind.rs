@@ -129,7 +129,7 @@ mod tests {
         let mut sets = DisjointSets::new(12);
         let mut label: Vec<usize> = (0..12).collect();
         for _ in 0..2000 {
-            let (i, j) = (rng.random_usize(12), rng.random_usize(12));
+            let (i, j) = (rng.random_index(12), rng.random_index(12));
             if rng.next_u64().is_multiple_of(3) {
                 let apart = sets.union(i, j);
                 let were_apart = label[i] != label[j];

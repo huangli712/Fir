@@ -7,11 +7,13 @@
 
 mod binomial;
 mod gcd;
+mod lcm;
 mod permutation;
 mod unionfind;
 
 pub use unionfind::DisjointSets;
 
 pub use binomial::binomial;
-pub use gcd::{gcd, lcm};
+pub use gcd::gcd;
+pub use lcm::lcm;
 pub use permutation::permutation_sign;

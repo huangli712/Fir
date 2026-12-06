@@ -23,7 +23,7 @@ mod tests {
 
     /// nQIST `src/xca_dlr/topology.rs:67-73`: the sign of a pairing,
     /// verbatim.
-    fn nqist_pairing_sign(pairs: &[(usize, usize)]) -> i32 {
+    fn pairing_sign_reference(pairs: &[(usize, usize)]) -> i32 {
         let flat: Vec<usize> = pairs.iter().flat_map(|&(i, j)| [i, j]).collect();
         let inversions = (0..flat.len())
             .map(|a| (a + 1..flat.len()).filter(|&b| flat[a] > flat[b]).count())
@@ -59,12 +59,12 @@ mod tests {
 
     /// The same sign as the nQIST pairing sign on flattened pairs.
     #[test]
-    fn permutation_sign_matches_the_nqist_pairing_sign() {
+    fn permutation_sign_matches_the_pairing_sign_reference() {
         for pairs in [[(0, 3), (1, 2)], [(2, 0), (1, 3)], [(0, 1), (2, 3)]] {
             let flat: Vec<usize> = pairs.iter().flat_map(|&(i, j)| [i, j]).collect();
             assert_eq!(
                 permutation_sign(&flat),
-                nqist_pairing_sign(&pairs),
+                pairing_sign_reference(&pairs),
                 "{pairs:?}"
             );
         }
