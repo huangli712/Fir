@@ -186,7 +186,7 @@ mod tests {
 
     /// Verbatim copy of the cancelling source form, `csqrt` of nQIST
     /// (`src/xca_dlr/spectral.rs:467-475`).
-    fn nqist_csqrt(z: Complex) -> Complex {
+    fn csqrt_reference(z: Complex) -> Complex {
         let r = z.abs();
         let re = ((r + z.re) / 2.0).max(0.0).sqrt();
         let mut im = ((r - z.re) / 2.0).max(0.0).sqrt();
@@ -281,7 +281,7 @@ mod tests {
     fn sqrt_beats_the_naive_form() {
         let z = Complex::new(-1.0, 1e-12);
         assert!((z.sqrt() - Complex::new(5e-13, 1.0)).abs() < 1e-14);
-        assert_eq!(nqist_csqrt(z).re, 0.0);
+        assert_eq!(csqrt_reference(z).re, 0.0);
     }
 
     /// The root stays finite and principal for arguments of magnitude 1e308
