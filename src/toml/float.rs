@@ -5,7 +5,7 @@
 // Purpose : typed accessors for floats and float arrays
 //
 
-use crate::toml::{Diag, Entry, Value};
+use crate::toml::{Diagnostic, Entry, Value};
 
 use crate::toml::join_path;
 
@@ -16,11 +16,11 @@ use crate::toml::join_path;
 ///
 /// A non-finite float is rejected: the parser never produces one, but a
 /// value tree built by hand may hold it.
-pub fn float_value(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<f64> {
+pub fn float_value(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<f64> {
     match entry.value {
         Value::Float(x) if x.is_finite() => Some(x),
         Value::Float(x) => {
-            diags.push(Diag::at(
+            diags.push(Diagnostic::at(
                 path,
                 entry.line,
                 format!("expected a finite float, found {x}"),
@@ -29,7 +29,7 @@ pub fn float_value(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<f
         }
         Value::Integer(n) => Some(n as f64),
         _ => {
-            diags.push(Diag::at(
+            diags.push(Diagnostic::at(
                 path,
                 entry.line,
                 format!("expected float, found {}", entry.value.type_name()),
@@ -44,9 +44,9 @@ pub fn float_value(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<f
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
-pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<Vec<f64>> {
+pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<Vec<f64>> {
     let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected array, found {}", entry.value.type_name()),
@@ -60,7 +60,7 @@ pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<V
             Value::Float(x) => out.push(*x),
             Value::Integer(n) => out.push(*n as f64),
             other => {
-                diags.push(Diag::nowhere(
+                diags.push(Diagnostic::without_line(
                     &join_path(path, &k.to_string()),
                     format!("expected float, found {}", other.type_name()),
                 ));
@@ -77,9 +77,13 @@ pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<V
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
-pub fn float_matrix(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<Vec<Vec<f64>>> {
+pub fn float_matrix(
+    entry: &Entry,
+    path: &str,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<Vec<Vec<f64>>> {
     let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected array, found {}", entry.value.type_name()),
@@ -90,7 +94,7 @@ pub fn float_matrix(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<
     let mut ok = true;
     for (k, item) in items.iter().enumerate() {
         let Value::Array(row) = item else {
-            diags.push(Diag::nowhere(
+            diags.push(Diagnostic::without_line(
                 &join_path(path, &k.to_string()),
                 format!("expected array, found {}", item.type_name()),
             ));
@@ -103,7 +107,7 @@ pub fn float_matrix(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<
                 Value::Float(x) => values.push(*x),
                 Value::Integer(n) => values.push(*n as f64),
                 other => {
-                    diags.push(Diag::nowhere(
+                    diags.push(Diagnostic::without_line(
                         &join_path(&join_path(path, &k.to_string()), &l.to_string()),
                         format!("expected float, found {}", other.type_name()),
                     ));
@@ -116,14 +120,39 @@ pub fn float_matrix(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<
     ok.then_some(out)
 }
 
+/// A float or an array of floats (integers accepted): a scalar becomes a
+/// list of one entry; `None` when not a number or an array, or when an
+/// element is invalid.
+///
+/// `entry` holds the value, `path` is the dotted key path used in
+/// diagnostics and `diags` collects the diagnostics.
+pub fn float_scalar_or_array(
+    entry: &Entry,
+    path: &str,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<Vec<f64>> {
+    match entry.value {
+        Value::Float(_) | Value::Integer(_) => float_value(entry, path, diags).map(|x| vec![x]),
+        Value::Array(_) => float_array(entry, path, diags),
+        _ => {
+            diags.push(Diagnostic::at(
+                path,
+                entry.line,
+                format!("expected float or array, found {}", entry.value.type_name()),
+            ));
+            None
+        }
+    }
+}
+
 /// A float `> 0`; an integer literal is accepted.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
-pub fn positive_float(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<f64> {
+pub fn positive_float(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<f64> {
     let x = float_value(entry, path, diags)?;
     if x <= 0.0 {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected a float > 0, found {x}"),
@@ -137,10 +166,10 @@ pub fn positive_float(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Optio
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
-pub fn unit_fraction(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<f64> {
+pub fn positive_fraction(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<f64> {
     let x = float_value(entry, path, diags)?;
     if !(0.0 < x && x <= 1.0) {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected a float in (0, 1], found {x}"),
@@ -148,27 +177,6 @@ pub fn unit_fraction(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option
         return None;
     }
     Some(x)
-}
-
-/// A float or an array of floats (integers accepted): a scalar becomes a
-/// list of one entry; `None` when not a number or an array, or when an
-/// element is invalid.
-///
-/// `entry` holds the value, `path` is the dotted key path used in
-/// diagnostics and `diags` collects the diagnostics.
-pub fn scalar_or_array(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<Vec<f64>> {
-    match entry.value {
-        Value::Float(_) | Value::Integer(_) => float_value(entry, path, diags).map(|x| vec![x]),
-        Value::Array(_) => float_array(entry, path, diags),
-        _ => {
-            diags.push(Diag::at(
-                path,
-                entry.line,
-                format!("expected float or array, found {}", entry.value.type_name()),
-            ));
-            None
-        }
-    }
 }
 
 #[cfg(test)]
@@ -181,7 +189,7 @@ mod tests {
     fn entry_of(text: &str, key: &str) -> Entry {
         parse(text)
             .unwrap()
-            .entry(key)
+            .get_entry(key)
             .cloned()
             .expect("the key is present")
     }
@@ -196,7 +204,7 @@ mod tests {
         assert_eq!(float_value(&entry, "a", &mut diags), None);
         assert_eq!(
             diags,
-            vec![Diag::at("a", 1, "expected float, found string")]
+            vec![Diagnostic::at("a", 1, "expected float, found string")]
         );
     }
 
@@ -243,16 +251,22 @@ mod tests {
         };
         assert_eq!(float_array(&entry, "a", &mut diags), Some(vec![1.0, 2.5]));
         assert_eq!(
-            scalar_or_array(&entry, "a", &mut diags),
+            float_scalar_or_array(&entry, "a", &mut diags),
             Some(vec![1.0, 2.5])
         );
         let entry = entry_of("a = 3\n", "a");
-        assert_eq!(scalar_or_array(&entry, "a", &mut diags), Some(vec![3.0]));
+        assert_eq!(
+            float_scalar_or_array(&entry, "a", &mut diags),
+            Some(vec![3.0])
+        );
         let entry = entry_of("a = [\"a\"]\n", "a");
-        assert_eq!(scalar_or_array(&entry, "a", &mut diags), None);
+        assert_eq!(float_scalar_or_array(&entry, "a", &mut diags), None);
         assert_eq!(
             diags,
-            vec![Diag::nowhere("a.0", "expected float, found string")]
+            vec![Diagnostic::without_line(
+                "a.0",
+                "expected float, found string"
+            )]
         );
     }
 
@@ -270,24 +284,27 @@ mod tests {
         assert_eq!(super::float_matrix(&entry, "a", &mut diags), None);
         assert_eq!(
             diags,
-            vec![Diag::nowhere("a.0", "expected array, found integer")]
+            vec![Diagnostic::without_line(
+                "a.0",
+                "expected array, found integer"
+            )]
         );
     }
 
-    /// Both take a positive fraction; `unit_fraction` stops at 1, and
+    /// Both take a positive fraction; `positive_fraction` stops at 1, and
     /// `positive_float` rejects 0.
     #[test]
     fn positive_float_and_unit_fraction() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 0.5\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), Some(0.5));
-        assert_eq!(unit_fraction(&entry, "a", &mut diags), Some(0.5));
+        assert_eq!(positive_fraction(&entry, "a", &mut diags), Some(0.5));
         let entry = entry_of("a = 0.0\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), None);
-        assert_eq!(unit_fraction(&entry, "a", &mut diags), None);
+        assert_eq!(positive_fraction(&entry, "a", &mut diags), None);
         let entry = entry_of("a = 1.5\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), Some(1.5));
-        assert_eq!(unit_fraction(&entry, "a", &mut diags), None);
+        assert_eq!(positive_fraction(&entry, "a", &mut diags), None);
         let entry = entry_of("a = -1.0\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), None);
         assert_eq!(
@@ -304,7 +321,7 @@ mod tests {
         assert_eq!(float_value(&entry, "a", &mut diags), None);
         assert_eq!(
             diags,
-            vec![Diag {
+            vec![Diagnostic {
                 path: "a".into(),
                 line: Some(1),
                 message: "expected float, found string".into(),
