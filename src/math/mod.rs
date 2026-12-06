@@ -8,6 +8,7 @@
 mod bisect;
 mod gauss_legendre;
 mod linspace;
+mod maxabs;
 mod minmax;
 mod rk4;
 
@@ -16,4 +17,5 @@ pub use rk4::Rk4;
 pub use bisect::bisect;
 pub use gauss_legendre::{gauss_legendre, legendre};
 pub use linspace::linspace;
+pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_f64, max_abs_f64};
 pub use minmax::{argmax, argmin, nan_max};
