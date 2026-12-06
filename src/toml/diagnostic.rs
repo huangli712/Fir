@@ -28,7 +28,8 @@ pub struct Diagnostic {
 impl Diagnostic {
     /// Diagnostic at a known source line.
     ///
-    /// `path` is the dotted key path, `line` the 1-based source line and `message` the description.
+    /// `path` is the dotted key path, `line` the 1-based source line and
+    /// `message` the description.
     pub fn at(path: &str, line: usize, message: impl Into<String>) -> Self {
         Diagnostic {
             path: path.to_string(),
@@ -50,6 +51,10 @@ impl Diagnostic {
 }
 
 impl Display for Diagnostic {
+    /// Writes `path (line N): message` when both are present, `line N: message`
+    /// or `path: message` when one is, and the bare message when neither is.
+    ///
+    /// `f` is the formatter.
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match (self.line, self.path.is_empty()) {
             (Some(line), true) => write!(f, "line {line}: {}", self.message),
@@ -70,7 +75,7 @@ mod tests {
 
     /// The `Display` of a diagnostic shows the path and the line it has.
     #[test]
-    fn diag_display_with_and_without_line() {
+    fn display_with_and_without_line() {
         assert_eq!(
             Diagnostic::at("solver.nt", 3, "boom").to_string(),
             "solver.nt (line 3): boom"
