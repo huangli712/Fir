@@ -22,7 +22,7 @@ pub enum Value {
     /// `true` or `false`.
     Boolean(bool),
 
-    /// Static array; wholesale replaced when merging.
+    /// Static array, written `[a, b]`; a header cannot extend it.
     Array(Vec<Value>),
 
     /// Array of tables written with `[[a]]`.

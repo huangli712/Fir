@@ -108,7 +108,8 @@ impl Table {
 
     /// Pushes a key; the caller guarantees the key is absent.
     ///
-    /// `key` is the key, `line` the 1-based source line and `value` the value of the entry.
+    /// `key` is the key, `line` the 1-based source line and `value` the value
+    /// of the entry.
     pub fn push(&mut self, key: String, line: usize, value: Value) {
         self.entries.push(Entry { key, line, value });
     }
@@ -156,7 +157,7 @@ mod tests {
         assert_eq!(root.line_of("missing"), 0);
     }
 
-    /// A hand-built table: `get` returns the value, `entry` the whole
+    /// A hand-built table: `get` returns the value, `get_entry` the whole
     /// entry with its line, and a missing key gives `None`.
     #[test]
     fn table_get_entry_and_line() {

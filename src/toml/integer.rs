@@ -169,6 +169,9 @@ pub fn nonnegative_integer_array(
 
 /// An integer of at least `min`, returned as a `usize`.
 ///
+/// A negative value that satisfies the bound, possible when `min` is
+/// negative, gives `None` without a diagnostic.
+///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics, `min` is the lower bound and `diags` collects the
 /// diagnostics.
@@ -381,7 +384,7 @@ mod tests {
     /// The four integer arrays, with their lower bounds and the empty
     /// array.
     #[test]
-    fn index_array_integer_vector_and_variants() {
+    fn index_array_integer_array_and_variants() {
         let mut diags = Vec::new();
         let entry = entry_of("a = [0, 3]\n", "a");
         assert_eq!(index_array(&entry, "a", &mut diags), Some(vec![0usize, 3]));
