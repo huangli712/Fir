@@ -72,13 +72,13 @@ impl Table {
     ///
     /// `key` is the key looked up.
     pub fn get(&self, key: &str) -> Option<&Value> {
-        self.entry(key).map(|entry| &entry.value)
+        self.get_entry(key).map(|entry| &entry.value)
     }
 
     /// Looks a key up, returning the whole entry.
     ///
     /// `key` is the key looked up.
-    pub fn entry(&self, key: &str) -> Option<&Entry> {
+    pub fn get_entry(&self, key: &str) -> Option<&Entry> {
         self.entries.iter().find(|entry| entry.key == key)
     }
 
@@ -103,7 +103,7 @@ impl Table {
     ///
     /// `key` is the key looked up.
     pub fn line_of(&self, key: &str) -> usize {
-        self.entry(key).map_or(0, |entry| entry.line)
+        self.get_entry(key).map_or(0, |entry| entry.line)
     }
 
     /// Pushes a key; the caller guarantees the key is absent.
@@ -163,11 +163,11 @@ mod tests {
         let mut table = Table::new(Origin::Header);
         table.push("nt".to_string(), 7, Value::Integer(400));
         assert_eq!(table.get("nt"), Some(&Value::Integer(400)));
-        let entry = table.entry("nt").expect("the key is present");
+        let entry = table.get_entry("nt").expect("the key is present");
         assert_eq!(entry.key, "nt");
         assert_eq!(entry.line, 7);
         assert_eq!(entry.value, Value::Integer(400));
         assert!(table.get("missing").is_none());
-        assert!(table.entry("missing").is_none());
+        assert!(table.get_entry("missing").is_none());
     }
 }

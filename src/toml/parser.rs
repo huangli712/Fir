@@ -7,7 +7,7 @@
 
 use std::mem::discriminant;
 
-use crate::toml::{Diag, Origin, Table, Value};
+use crate::toml::{Diagnostic, Origin, Table, Value};
 
 use crate::toml::dotted::insert_dotted;
 use crate::toml::header::{open_array_table, open_table, table_at};
@@ -44,8 +44,8 @@ impl Parser {
         Some(c)
     }
 
-    fn err(&self, path: &str, message: impl Into<String>) -> Diag {
-        Diag::at(path, self.line, message)
+    fn err(&self, path: &str, message: impl Into<String>) -> Diagnostic {
+        Diagnostic::at(path, self.line, message)
     }
 
     fn skip_ws(&mut self) {
@@ -75,7 +75,7 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, wanted: char, path: &str) -> Result<(), Diag> {
+    fn expect(&mut self, wanted: char, path: &str) -> Result<(), Diagnostic> {
         match self.peek() {
             Some(c) if c == wanted => {
                 self.bump();
@@ -87,7 +87,7 @@ impl Parser {
     }
 
     /// End of a statement: whitespace, an optional comment, a newline or EOF.
-    fn end_of_line(&mut self, path: &str) -> Result<(), Diag> {
+    fn end_of_line(&mut self, path: &str) -> Result<(), Diagnostic> {
         self.skip_ws();
         if self.peek() == Some('#') {
             self.skip_comment();
@@ -98,7 +98,7 @@ impl Parser {
         }
     }
 
-    fn document(&mut self) -> Result<Table, Diag> {
+    fn document(&mut self) -> Result<Table, Diagnostic> {
         let mut root = Table::new(Origin::Implicit);
         let mut current: Vec<String> = Vec::new();
         loop {
@@ -139,7 +139,7 @@ impl Parser {
     }
 
     /// Dotted key path; every segment is a bare key.
-    fn key_path(&mut self) -> Result<Vec<String>, Diag> {
+    fn key_path(&mut self) -> Result<Vec<String>, Diagnostic> {
         let mut keys = vec![self.bare_key()?];
         loop {
             self.skip_ws();
@@ -152,7 +152,7 @@ impl Parser {
         }
     }
 
-    fn bare_key(&mut self) -> Result<String, Diag> {
+    fn bare_key(&mut self) -> Result<String, Diagnostic> {
         let is_key_char = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
         match self.peek() {
             Some('"') | Some('\'') => Err(self.err("", "quoted keys are not supported")),
@@ -170,7 +170,7 @@ impl Parser {
     }
 
     /// `key = value` with a dotted key; `prefix` names the enclosing table.
-    fn key_value(&mut self, prefix: &str) -> Result<(Vec<String>, Value), Diag> {
+    fn key_value(&mut self, prefix: &str) -> Result<(Vec<String>, Value), Diagnostic> {
         let keys = self.key_path()?;
         let name = join_path(prefix, &keys.join("."));
         self.skip_ws();
@@ -180,7 +180,7 @@ impl Parser {
         Ok((keys, value))
     }
 
-    fn value(&mut self, path: &str) -> Result<Value, Diag> {
+    fn value(&mut self, path: &str) -> Result<Value, Diagnostic> {
         match self.peek() {
             Some('"') => Ok(Value::String(self.string(path)?)),
             Some('{') => self.inline_table(path),
@@ -193,7 +193,7 @@ impl Parser {
         }
     }
 
-    fn string(&mut self, path: &str) -> Result<String, Diag> {
+    fn string(&mut self, path: &str) -> Result<String, Diagnostic> {
         self.pos += 1;
         let mut out = String::new();
         loop {
@@ -219,7 +219,7 @@ impl Parser {
         }
     }
 
-    fn boolean(&mut self, path: &str) -> Result<Value, Diag> {
+    fn boolean(&mut self, path: &str) -> Result<Value, Diagnostic> {
         let mut word = String::new();
         while let Some(c) = self
             .peek()
@@ -235,7 +235,7 @@ impl Parser {
         }
     }
 
-    fn number(&mut self, path: &str) -> Result<Value, Diag> {
+    fn number(&mut self, path: &str) -> Result<Value, Diagnostic> {
         let mut token = String::new();
         while let Some(c) = self
             .peek()
@@ -247,7 +247,7 @@ impl Parser {
         parse_number(&token).ok_or_else(|| self.err(path, format!("invalid number `{token}`")))
     }
 
-    fn array(&mut self, path: &str) -> Result<Value, Diag> {
+    fn array(&mut self, path: &str) -> Result<Value, Diagnostic> {
         self.pos += 1;
         let mut items: Vec<Value> = Vec::new();
         loop {
@@ -290,7 +290,7 @@ impl Parser {
         }
     }
 
-    fn inline_table(&mut self, path: &str) -> Result<Value, Diag> {
+    fn inline_table(&mut self, path: &str) -> Result<Value, Diagnostic> {
         self.pos += 1;
         let mut table = Table::new(Origin::Inline);
         loop {
@@ -335,7 +335,7 @@ impl Parser {
 /// strings, decimal integers and floats, booleans, single-line arrays,
 /// inline tables and arrays of tables `[[a]]`. Every diagnostic carries the
 /// 1-based source line; the path names the key being defined when known.
-pub fn parse(text: &str) -> Result<Table, Diag> {
+pub fn parse(text: &str) -> Result<Table, Diagnostic> {
     Parser::new(text).document()
 }
 
@@ -383,7 +383,7 @@ mod tests {
     }
 
     /// Diagnostic of a document that must fail.
-    fn error_of(text: &str) -> Diag {
+    fn error_of(text: &str) -> Diagnostic {
         parse(text).unwrap_err()
     }
 
@@ -857,7 +857,7 @@ mod tests {
 
     /// A KadanoffBaym style document: headers and inline tables.
     #[test]
-    fn parses_a_kadanoffbaym_style_document() {
+    fn parses_headers_and_inline_tables() {
         let text = "[base]\ncontour = { nt = 10, ntau = 40, solve_order = 3 }\nsolver = { mats_max_iter = 100, bootstrap_max_iter = 50, corrector_steps = 3 }\n[base.quick]\ncontour = { nt = 3, ntau = 80 }\n";
         assert!(matches!(
             value_of(text, &["base", "contour"]),
@@ -881,7 +881,7 @@ mod tests {
 
     /// An nQIST style document: numbers and numeric arrays in order.
     #[test]
-    fn parses_an_nqist_style_document() {
+    fn parses_numbers_and_numeric_arrays() {
         let text = "[solver]\nmax_iter = 200\nbeta = 40.0\nU = 4.6\nsectors = [0, 1, 2]\ned_shift = [0.0, 0.5]\n";
         assert_eq!(value_of(text, &["solver", "max_iter"]), Value::Integer(200));
         assert_eq!(value_of(text, &["solver", "beta"]), Value::Float(40.0));
