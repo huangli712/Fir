@@ -9,10 +9,11 @@
 ///
 /// `y` holds the samples of the integrand and `step` is the spacing of
 /// the sampling points. The result is
-/// `step * (sum(y) - (y[0] + y_last) / 2)` in the operation order of the
-/// RustED test helper; a single sample integrates to `0.0`.
+/// `step * (sum(y) - (y[0] + y_last) / 2)`; a single sample integrates to
+/// `0.0`.
 ///
 /// # Panics
+///
 /// Panics when `y` is empty.
 pub fn trapezoid(y: &[f64], step: f64) -> f64 {
     assert!(!y.is_empty(), "trapezoid: the slice is empty");
@@ -27,9 +28,8 @@ mod tests {
 
     use crate::math::linspace;
 
-    /// Verbatim copy of the RustED test helper
-    /// (`src/spectroscopy/xas.rs:421-424`, `src/spectroscopy/rixs.rs:369-372`),
-    /// the reference of `trapezoid`.
+    /// Reference trapezoidal rule written out on its own, the comparison
+    /// target of `trapezoid`.
     fn trapezoid_reference(y: &[f64], step: f64) -> f64 {
         step * (y.iter().sum::<f64>() - 0.5 * (y[0] + y[y.len() - 1]))
     }
@@ -45,7 +45,7 @@ mod tests {
     }
 
     /// The rule is exact for a linear function and bit-identical to the
-    /// RustED helper on sine samples.
+    /// reference on sine samples.
     #[test]
     fn trapezoid_linear_and_reference() {
         let x = linspace(0.0, 1.0, 11);

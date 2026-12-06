@@ -25,6 +25,7 @@ pub fn max_abs_real(x: &[f64]) -> f64 {
 /// empty slice gives `0.0`. A NaN difference is ignored, as in `max_abs`.
 ///
 /// # Panics
+///
 /// Panics when the lengths of `a` and `b` differ.
 pub fn max_abs_diff(a: &[Complex], b: &[Complex]) -> f64 {
     assert_eq!(a.len(), b.len(), "max_abs_diff: length mismatch");
@@ -38,6 +39,7 @@ pub fn max_abs_diff(a: &[Complex], b: &[Complex]) -> f64 {
 /// an empty slice gives `0.0`. A NaN difference is ignored, as in `max_abs`.
 ///
 /// # Panics
+///
 /// Panics when the lengths of `a` and `b` differ.
 pub fn max_abs_diff_real(a: &[f64], b: &[f64]) -> f64 {
     assert_eq!(a.len(), b.len(), "max_abs_diff_real: length mismatch");

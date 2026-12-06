@@ -12,6 +12,7 @@
 /// skipped.
 ///
 /// # Panics
+///
 /// Panics when `values` is empty.
 pub fn argmax(values: &[f64]) -> usize {
     assert!(!values.is_empty(), "argmax: the slice is empty");
@@ -31,6 +32,7 @@ pub fn argmax(values: &[f64]) -> usize {
 /// skipped.
 ///
 /// # Panics
+///
 /// Panics when `values` is empty.
 pub fn argmin(values: &[f64]) -> usize {
     assert!(!values.is_empty(), "argmin: the slice is empty");
