@@ -5,7 +5,7 @@
 // Purpose : the linear congruential generator
 //
 
-use crate::rng::traits::Rng;
+use crate::rng::Rng;
 
 /// The 64-bit linear congruential generator of nQIST and Feynman, with one
 /// `u64` of state.
@@ -34,8 +34,6 @@ mod tests {
     use super::*;
 
     use crate::complex::Complex;
-
-    use crate::rng::traits::{bits, complex_bits, raw};
 
     /// The golden `next_f64` patterns of `Lcg`, shared by two tests.
     fn lcg_next_f64_table() -> [(u64, [u64; 8]); 2] {
@@ -127,7 +125,9 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            assert_eq!(raw(8, || Lcg::new(seed)), expected, "seed {seed:#x}");
+            let mut rng = Lcg::new(seed);
+            let got: Vec<u64> = (0..8).map(|_| rng.next_u64()).collect();
+            assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
 
@@ -136,7 +136,8 @@ mod tests {
     #[test]
     fn lcg_next_f64_golden() {
         for (seed, expected) in lcg_next_f64_table() {
-            let got = bits(8, || Lcg::new(seed), Rng::next_f64);
+            let mut rng = Lcg::new(seed);
+            let got: Vec<u64> = (0..8).map(|_| rng.next_f64().to_bits()).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
@@ -188,7 +189,13 @@ mod tests {
             ),
         ];
         for (seed, expected) in table {
-            let got = complex_bits(4, || Lcg::new(seed), 2.0);
+            let mut rng = Lcg::new(seed);
+            let got: Vec<u64> = (0..4)
+                .flat_map(|_| {
+                    let z = rng.rand_complex(2.0);
+                    [z.re.to_bits(), z.im.to_bits()]
+                })
+                .collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
