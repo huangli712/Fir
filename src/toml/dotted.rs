@@ -1,0 +1,64 @@
+//
+// Project : Fir (西湖)
+// File    : src/toml/dotted.rs
+// Author  : Li Huang (email: huangli at caep.cn)
+// Purpose : dotted keys of the TOML subset
+//
+
+use crate::toml::{Diag, Origin, Table, Value};
+
+use crate::toml::join_path;
+
+/// Descends into the sub-table `key` of `table`, creating it as a
+/// dotted-key parent when absent.
+pub(super) fn child_table_mut<'a>(
+    table: &'a mut Table,
+    key: &str,
+    line: usize,
+    name: &str,
+) -> Result<&'a mut Table, Diag> {
+    if table.get(key).is_none() {
+        table.push(
+            key.to_string(),
+            line,
+            Value::Table(Table::new(Origin::DottedKey)),
+        );
+    }
+    match table.get_mut(key) {
+        Some(Value::Table(inner)) if inner.origin == Origin::Inline => {
+            Err(Diag::at(name, line, "an inline table cannot be extended"))
+        }
+        Some(Value::Table(inner)) => Ok(inner),
+        Some(other) => Err(Diag::at(
+            name,
+            line,
+            format!("key already holds a value of type {}", other.type_name()),
+        )),
+        None => unreachable!("the entry pushed above exists"),
+    }
+}
+
+/// Inserts a dotted key `keys = value` into `table`; `prefix` is the dotted
+/// path of `table` for diagnostics.
+pub(super) fn insert_dotted(
+    table: &mut Table,
+    keys: &[String],
+    value: Value,
+    line: usize,
+    prefix: &str,
+) -> Result<(), Diag> {
+    let (last, parents) = keys.split_last().expect("key paths are never empty");
+    let mut current = table;
+    for (depth, key) in parents.iter().enumerate() {
+        let name = join_path(prefix, &keys[..=depth].join("."));
+        current = child_table_mut(current, key, line, &name)?;
+    }
+    let name = join_path(prefix, &keys.join("."));
+    match current.get(last) {
+        Some(_) => Err(Diag::at(&name, line, "key is defined twice")),
+        None => {
+            current.push(last.clone(), line, value);
+            Ok(())
+        }
+    }
+}
