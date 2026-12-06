@@ -60,8 +60,8 @@ impl Complex {
     #[inline]
     pub fn exp_m1(self) -> Complex {
         let (sin, cos) = (0.5 * self.im).sin_cos();
-        // `exp(re) cos(im) - 1` is `(exp(re) - 1) cos(im) - (1 - cos(im))`, with
-        // `cos(im)` and `1 - cos(im)` free of their cancellation
+        // `exp(re) cos(im) - 1` is `(exp(re) - 1) cos(im) - (1 - cos(im))`,
+        // with `cos(im)` and `1 - cos(im)` free of their cancellation
         Complex::new(
             self.re.exp_m1() * (2.0 * cos * cos - 1.0) - 2.0 * sin * sin,
             self.re.exp() * self.im.sin(),
@@ -87,13 +87,12 @@ impl Complex {
     /// `r / 2.0 + re / 2.0` and `r / 2.0 - re / 2.0` avoid the overflow of
     /// `r + re` (halving is exact for normal values).
     ///
-    /// Documented limits: the argument must have `max(|re|, |im|)` roughly
+    /// Limits: the argument must have `max(|re|, |im|)` roughly
     /// between `f64::MIN_POSITIVE` and `f64::MAX / 2.0`. A subnormal modulus
     /// (where `r / 2.0` rounds to zero) or a modulus beyond `f64::MAX` (where
     /// `abs()` itself overflows, for example for both components `f64::MAX`)
     /// yields a zero or an infinite component. No power-of-two rescaling is
-    /// done on purpose (the two source helpers being replaced overflow already
-    /// beyond `1e154`).
+    /// done on purpose.
     #[inline]
     pub fn sqrt(self) -> Complex {
         let r = self.abs();
@@ -142,6 +141,8 @@ impl Display for Complex {
 
 impl Sum for Complex {
     /// Fold the iterator over `+`, starting from zero.
+    ///
+    /// `iter` is the iterator.
     fn sum<I: Iterator<Item = Complex>>(iter: I) -> Complex {
         iter.fold(Complex::ZERO, |a, b| a + b)
     }
@@ -184,8 +185,9 @@ mod tests {
         ]
     }
 
-    /// Verbatim copy of the cancelling source form, `csqrt` of nQIST
-    /// (`src/xca_dlr/spectral.rs:467-475`).
+    /// Reference square root in the cancelling textbook form
+    /// `sqrt((r + re) / 2) + i sign(im) sqrt((r - re) / 2)` with `r = |z|`, the
+    /// comparison target of the tests below.
     fn csqrt_reference(z: Complex) -> Complex {
         let r = z.abs();
         let re = ((r + z.re) / 2.0).max(0.0).sqrt();
@@ -276,7 +278,7 @@ mod tests {
     }
 
     /// For a negative real part and a tiny imaginary part the root keeps its
-    /// small real part, where the cancelling source form loses it.
+    /// small real part, which the cancelling form of the reference loses.
     #[test]
     fn sqrt_beats_the_naive_form() {
         let z = Complex::new(-1.0, 1e-12);
@@ -316,8 +318,8 @@ mod tests {
     }
 
     /// Near the origin `exp_m1` is the argument itself to second order, and
-    /// `exprel` multiplied by the argument gives `exp_m1` back to one ulp
-    /// per component; the origin is handled.
+    /// `exprel` multiplied by the argument gives `exp_m1` back to round-off;
+    /// the origin is handled.
     #[test]
     fn exp_m1_and_exprel_near_zero() {
         let z = Complex::new(1e-10, 1e-10);

@@ -83,6 +83,8 @@ impl Div for Complex {
 
     /// Quotient `self / rhs`: `self` times the inverse of `rhs`. A zero
     /// divisor gives non-finite components instead of a panic.
+    ///
+    /// `rhs` is the right-hand side.
     #[inline]
     fn div(self, rhs: Complex) -> Complex {
         Complex::mul(self, rhs.inv())
@@ -102,6 +104,8 @@ impl Neg for Complex {
 
 impl AddAssign for Complex {
     /// In-place addition `self += rhs`.
+    ///
+    /// `rhs` is the right-hand side.
     #[inline]
     fn add_assign(&mut self, rhs: Complex) {
         *self = *self + rhs;
@@ -110,6 +114,8 @@ impl AddAssign for Complex {
 
 impl SubAssign for Complex {
     /// In-place subtraction `self -= rhs`.
+    ///
+    /// `rhs` is the right-hand side.
     #[inline]
     fn sub_assign(&mut self, rhs: Complex) {
         *self = *self - rhs;
@@ -118,6 +124,8 @@ impl SubAssign for Complex {
 
 impl MulAssign for Complex {
     /// In-place multiplication `self *= rhs`.
+    ///
+    /// `rhs` is the right-hand side.
     #[inline]
     fn mul_assign(&mut self, rhs: Complex) {
         *self = *self * rhs;
@@ -126,6 +134,8 @@ impl MulAssign for Complex {
 
 impl DivAssign for Complex {
     /// In-place division `self /= rhs`.
+    ///
+    /// `rhs` is the right-hand side.
     #[inline]
     fn div_assign(&mut self, rhs: Complex) {
         *self = *self / rhs;
@@ -251,7 +261,8 @@ mod tests {
         assert_close(-a, Complex::new(-3.0, -4.0), 0.0, "neg");
     }
 
-    /// Mixed real/complex operators with the real operand on either side.
+    /// Mixed real/complex operators: the real operand on either side of
+    /// `+`, `-` and `*`, and as the divisor of `/`.
     #[test]
     fn mixed_real_ops() {
         let a = Complex::new(1.5, 2.5);
