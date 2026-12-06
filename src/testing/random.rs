@@ -9,7 +9,7 @@ use crate::complex::Complex;
 use crate::linalg::DenseMat;
 use crate::rng::Rng;
 
-use crate::linalg::slice_normsq;
+use crate::linalg::slice_norm_sqr;
 
 /// A pseudo-random Hermitian `n x n` matrix with entries in
 /// `[-0.5, 0.5)`: the upper triangle is filled with independent draws,
@@ -48,7 +48,7 @@ pub fn random_unit(dim: usize, rng: &mut impl Rng) -> Vec<Complex> {
     let mut v: Vec<Complex> = (0..dim)
         .map(|_| Complex::new(rng.next_f64() - 0.5, rng.next_f64() - 0.5))
         .collect();
-    let factor = slice_normsq(&v).sqrt().recip();
+    let factor = slice_norm_sqr(&v).sqrt().recip();
     for x in v.iter_mut() {
         *x = x.scale(factor);
     }
@@ -61,15 +61,15 @@ mod tests {
 
     use crate::rng::{Lcg, SplitMix64, Xorshift64};
 
-    use crate::linalg::slice_normsq;
+    use crate::linalg::slice_norm_sqr;
 
     /// Verbatim copy of the RustED `random_unit` with `normalize`
     /// (`src/linalg/lanczos.rs:469-484`), the reference of `random_unit`.
-    fn rusted_random_unit(dim: usize, rng: &mut Xorshift64) -> Vec<Complex> {
+    fn random_unit_reference(dim: usize, rng: &mut Xorshift64) -> Vec<Complex> {
         let mut v: Vec<Complex> = (0..dim)
             .map(|_| Complex::new(rng.next_f64() - 0.5, rng.next_f64() - 0.5))
             .collect();
-        let factor = Complex::from(slice_normsq(&v).sqrt().recip());
+        let factor = Complex::from(slice_norm_sqr(&v).sqrt().recip());
         for x in v.iter_mut() {
             *x *= factor;
         }
@@ -185,19 +185,19 @@ mod tests {
     /// Equal to the RustED `random_unit` of `lanczos.rs`, and of unit
     /// norm for several dimensions, seeds and generators.
     #[test]
-    fn random_unit_unit_norm_and_rusted_reference() {
+    fn random_unit_unit_norm_and_reference() {
         for seed in [1u64, 2, 3, 0xfeed_beef] {
             for dim in 1..=9 {
                 let (mut a, mut b) = (Xorshift64::new(seed), Xorshift64::new(seed));
                 let v = random_unit(dim, &mut a);
-                assert_eq!(v, rusted_random_unit(dim, &mut b));
+                assert_eq!(v, random_unit_reference(dim, &mut b));
                 assert_eq!(a.next_u64(), b.next_u64());
-                assert!((slice_normsq(&v) - 1.0).abs() < 1e-14);
+                assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
             }
             let mut rng = Lcg::new(seed);
             let v = random_unit(5, &mut rng);
             assert_eq!(v.len(), 5);
-            assert!((slice_normsq(&v) - 1.0).abs() < 1e-14);
+            assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
         }
     }
 

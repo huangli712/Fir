@@ -6,7 +6,7 @@
 //           for tests
 //
 
-mod close;
+mod closeness;
 mod dir;
 mod file;
 mod random;
@@ -14,7 +14,7 @@ mod random;
 pub use dir::TempDir;
 pub use file::TempFile;
 
-pub use close::{assert_close, assert_close_slices};
-pub use close::{assert_close_complex, assert_close_complex_slices};
-pub use close::{is_close, is_close_complex};
+pub use closeness::{assert_close, assert_close_slices};
+pub use closeness::{assert_close_complex, assert_close_complex_slices};
+pub use closeness::{is_close, is_close_complex};
 pub use random::{random_hermitian, random_unit};
