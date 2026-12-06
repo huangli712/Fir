@@ -162,7 +162,7 @@ pub fn positive_float(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) ->
     Some(x)
 }
 
-/// A mixing parameter: a float in `(0, 1]`.
+/// A float in `(0, 1]`; an integer literal is accepted.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
@@ -294,7 +294,7 @@ mod tests {
     /// Both take a positive fraction; `positive_fraction` stops at 1, and
     /// `positive_float` rejects 0.
     #[test]
-    fn positive_float_and_unit_fraction() {
+    fn positive_float_and_positive_fraction() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 0.5\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), Some(0.5));
