@@ -9,12 +9,17 @@
 use crate::complex::Complex;
 use crate::linalg::DenseMat;
 
-/// In-place LU factorization with partial (row) pivoting. `a` is
-/// overwritten with the compact L\U storage; the returned vector is the
-/// pivot table (`piv[k]` = row swapped with row `k` at step `k`).
+/// In-place LU factorization with partial (row) pivoting.
+///
+/// `a` is overwritten with the compact L\U storage; the returned vector is
+/// the pivot table (`piv[k]` = row swapped with row `k` at step `k`).
+///
+/// `a` is the square matrix to factorize.
 ///
 /// # Panics
-/// Panics on an exactly singular matrix (programming error).
+///
+/// Panics on a non-square matrix, or on an exactly singular matrix
+/// (programming error).
 pub fn lu_factor(a: &mut DenseMat) -> Vec<usize> {
     let mut piv = Vec::with_capacity(a.dim());
     lu_factor_into(a, &mut piv);
@@ -22,10 +27,12 @@ pub fn lu_factor(a: &mut DenseMat) -> Vec<usize> {
 }
 
 /// In-place LU factorization with partial (row) pivoting of a row-major
-/// `n x n` real matrix. `a` is overwritten with the compact L\U storage;
-/// the returned vector is the pivot table (`piv[k]` = the row swapped with
-/// row `k` at step `k`, always in `k..n`). The pivot is the first row with
-/// the largest magnitude (strict `>` comparison).
+/// `n x n` real matrix.
+///
+/// `a` is overwritten with the compact L\U storage; the returned vector is
+/// the pivot table (`piv[k]` = the row swapped with row `k` at step `k`,
+/// always in `k..n`). The pivot is the first row with the largest magnitude
+/// (strict `>` comparison).
 ///
 /// `a` is the matrix to factorize and `n` its dimension.
 ///
@@ -35,6 +42,7 @@ pub fn lu_factor(a: &mut DenseMat) -> Vec<usize> {
 /// detected.
 ///
 /// # Panics
+///
 /// Panics when `n` is zero or `a` does not hold `n * n` elements.
 pub fn lu_factor_real(a: &mut [f64], n: usize) -> Option<Vec<usize>> {
     let len = n.checked_mul(n);
@@ -78,9 +86,11 @@ pub fn lu_factor_real(a: &mut [f64], n: usize) -> Option<Vec<usize>> {
 /// In-place LU factorization into a reused pivot buffer; `a` is overwritten
 /// with the compact L\U storage.
 ///
-/// `piv` is the reused pivot buffer; it is cleared and holds the pivot table on return.
+/// `a` is the square matrix to factorize and `piv` the reused pivot buffer;
+/// `piv` is cleared and holds the pivot table on return.
 ///
 /// # Panics
+///
 /// Panics on a non-square matrix, or on an exactly singular matrix
 /// (programming error).
 pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
@@ -121,9 +131,11 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
 /// Solve `A x = b` given the factorization `lu` (L\U storage) and its
 /// pivot table; the solution is returned.
 ///
-/// `piv` is the pivot table returned by the factorization.
+/// `lu` is the factorization, `piv` its pivot table and `b` the
+/// right-hand side.
 ///
 /// # Panics
+///
 /// Panics when `lu` is not square or `b` does not hold `n` elements
 /// (`n` the size of `lu`).
 pub fn lu_solve(lu: &DenseMat, piv: &[usize], b: &[Complex]) -> Vec<Complex> {
@@ -150,14 +162,17 @@ pub fn lu_solve(lu: &DenseMat, piv: &[usize], b: &[Complex]) -> Vec<Complex> {
     x
 }
 
-/// Solve `A x = b` given the factorization `lu` (L\U storage) of a
-/// row-major `n x n` real matrix and its pivot table; the solution is
-/// returned. The forward and backward substitution are those of `lu_solve`.
+/// Solve `A x = b` given the factorization of a row-major `n x n` real
+/// matrix and its pivot table.
+///
+/// `lu` holds the factorization (L\U storage) and the solution is returned;
+/// the forward and backward substitution are those of [`lu_solve`].
 ///
 /// `lu` is the factorization, `n` its dimension, `piv` the pivot table and
 /// `b` the right-hand side.
 ///
 /// # Panics
+///
 /// Panics when `b` does not hold `n` elements, or when `lu` does not hold
 /// `n * n` elements or `piv` does not hold `n` elements (the length of
 /// `lu` is checked with `checked_mul`, before any indexing).
@@ -191,10 +206,13 @@ pub fn lu_solve_real(lu: &[f64], n: usize, piv: &[usize], b: &[f64]) -> Vec<f64>
 /// Solve `A X = B` with a matrix right-hand side (column-wise; `b` may
 /// be rectangular `n x m`).
 ///
-/// `lu` is the factorization (L\U storage), `piv` its pivot table and `b` the matrix on the right-hand side.
+/// `lu` is the factorization (L\U storage), `piv` its pivot table and `b`
+/// the matrix on the right-hand side.
 ///
 /// # Panics
-/// Panics under the conditions of `lu_solve_mat_into`.
+///
+/// Panics when `lu` is not square or when `b` does not have `n` rows (`n`
+/// the size of `lu`).
 pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
     let mut out = DenseMat::zeros_shape(lu.dim(), b.ncols());
     let mut col = Vec::new();
@@ -205,11 +223,14 @@ pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
 /// `lu_solve_mat` into a reused `out`; `col` is the scratch that holds
 /// the current right-hand-side column.
 ///
-/// `piv` is the pivot table returned by the factorization.
+/// `lu` is the factorization, `piv` its pivot table, `b` the right-hand
+/// side, `out` the destination and `col` the scratch column.
 ///
 /// # Panics
-/// Panics when `b` does not have `n` rows, or when `out` does not have the
-/// shape `n x m` (`n` the size of `lu`, `m` the number of columns of `b`).
+///
+/// Panics when `lu` is not square, when `b` does not have `n` rows, or
+/// when `out` is too small for the solution (`n` the size of `lu` and `m`
+/// the number of columns of `b`).
 pub fn lu_solve_mat_into(
     lu: &DenseMat,
     piv: &[usize],
@@ -235,6 +256,8 @@ pub fn lu_solve_mat_into(
 
 /// Apply the pivot table to a right-hand-side vector (in place):
 /// performs the same row interchanges the factorization did.
+///
+/// `b` is the vector permuted and `piv` the pivot table.
 fn apply_piv(b: &mut [Complex], piv: &[usize]) {
     for (k, &p) in piv.iter().enumerate() {
         if p != k {
@@ -245,6 +268,8 @@ fn apply_piv(b: &mut [Complex], piv: &[usize]) {
 
 /// Apply the pivot table to a real right-hand-side vector (in place):
 /// performs the same row interchanges the factorization did.
+///
+/// `b` is the vector permuted and `piv` the pivot table.
 fn apply_piv_real(b: &mut [f64], piv: &[usize]) {
     for (k, &p) in piv.iter().enumerate() {
         if p != k {

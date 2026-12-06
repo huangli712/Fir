@@ -13,17 +13,18 @@ use crate::linalg::DenseMat;
 /// `w` sorted in ascending order and `V` unitary (columns are the
 /// eigenvectors).
 ///
-/// `a` is the Hermitian matrix to decompose.
-///
 /// Complex cyclic Jacobi with true unitary two-point rotations (the
 /// rotation carries the phase of `a[p][q]`). Convergence is measured with
 /// the off-diagonal Frobenius norm relative to the full norm. The Hermitian
 /// check compares the strict upper triangle with its conjugates only; the
 /// diagonal entries are not compared with their conjugates.
 ///
+/// `a` is the Hermitian matrix to decompose.
+///
 /// # Panics
-/// Panics if `A` is not Hermitian within `1e-12` or the sweep limit is
-/// exceeded (both are programming errors).
+///
+/// Panics when `a` is not square, if `a` is not Hermitian within `1e-12`,
+/// or when the sweep limit is exceeded (all are programming errors).
 pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
     let n = a.dim();
     assert!(
@@ -85,17 +86,21 @@ pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
     (w, v_sorted)
 }
 
-/// Eigen-decomposition of the real symmetric `n x n` matrix `a` (row
-/// major): the eigenvalues in ascending order and the orthonormal
-/// eigenvectors as the columns of the returned `n x n` matrix (row major).
+/// Eigen-decomposition of the real symmetric `n x n` matrix `a`.
+///
+/// The eigenvalues come in ascending order; the orthonormal eigenvectors
+/// are the columns of the returned `n x n` matrix. Both `a` and the
+/// eigenvectors are row-major.
 ///
 /// `a` is the matrix in row-major order and `n` its dimension.
 ///
 /// # Panics
+///
 /// Panics when `n` is zero, when `a` does not hold `n * n` elements, when
 /// the matrix is not symmetric within `1e-12`, when its norm is not finite,
-/// or when the Jacobi sweeps did not converge to the round-off level (all
-/// are programming errors).
+/// when the off-diagonal norm is not finite after the sweeps, or when the
+/// Jacobi sweeps did not converge to the round-off level (all are
+/// programming errors).
 pub fn eigh_symmetric(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
     assert!(n >= 1, "eigh_symmetric: the matrix must be at least 1 x 1");
     assert!(
@@ -192,6 +197,9 @@ pub fn eigh_symmetric(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// One Jacobi rotation on the (p, q) plane, annihilating `A[p][q]`.
+///
+/// `a` is the matrix rotated, `v` the accumulated eigenvectors and `p` and
+/// `q` the coordinates of the plane.
 fn rotate(a: &mut DenseMat, v: &mut DenseMat, p: usize, q: usize) {
     let apq = a.get(p, q);
     let r = apq.abs();
@@ -348,7 +356,7 @@ mod tests {
         let (w, _) = check_decomposition(&DenseMat::identity(4), 1e-13);
         assert!(w.iter().all(|x| (*x - 1.0).abs() < 1e-13));
         // 2x2 with equal diagonals and complex coupling: eigenvalues
-        // 5 ± |c| with |c| = sqrt(5); eigenvectors only checked via
+        // 5 - |c| and 5 + |c| with |c| = sqrt(5); eigenvectors only checked via
         // residual/orthonormality.
         let mut d = DenseMat::zeros(2);
         d.set(0, 0, Complex::new(5.0, 0.0));

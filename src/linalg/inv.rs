@@ -15,6 +15,7 @@ use crate::linalg::{lu_factor, lu_factor_real, lu_solve_mat, lu_solve_real};
 /// `a` is the matrix to invert.
 ///
 /// # Panics
+///
 /// Panics on a non-square or an exactly singular matrix (programming error).
 pub fn mat_inv(a: &DenseMat) -> DenseMat {
     let mut lu = a.clone();
@@ -29,6 +30,7 @@ pub fn mat_inv(a: &DenseMat) -> DenseMat {
 /// `None` when the factorization is `None` (the matrix is singular).
 ///
 /// # Panics
+///
 /// Panics under the conditions of `lu_factor_real`.
 pub fn mat_inv_real(a: &[f64], n: usize) -> Option<Vec<f64>> {
     let mut lu = a.to_vec();
