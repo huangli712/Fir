@@ -5,8 +5,6 @@
 // Purpose : argmax, argmin and nan_max
 //
 
-//! `argmax`, `argmin` and `nan_max`.
-
 /// Index of the first largest element.
 ///
 /// `values` is the searched slice. Comparisons are strict, so ties go to
