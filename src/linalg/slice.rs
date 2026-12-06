@@ -34,7 +34,7 @@ pub fn slice_incr_scaled(dst: &mut [Complex], src: &[Complex], alpha: Complex) {
 /// `dst *= a` element-wise.
 ///
 /// `dst` is the slice to scale and `a` the complex factor.
-pub fn slice_smul(dst: &mut [Complex], a: Complex) {
+pub fn slice_scale(dst: &mut [Complex], a: Complex) {
     for z in dst.iter_mut() {
         *z *= a;
     }
@@ -56,7 +56,7 @@ pub fn slice_dotc(x: &[Complex], y: &[Complex]) -> Complex {
 /// Squared norm `sum_i |x_i|^2`.
 ///
 /// `x` is the vector; an empty slice gives `0.0`.
-pub fn slice_normsq(x: &[Complex]) -> f64 {
+pub fn slice_norm_sqr(x: &[Complex]) -> f64 {
     x.iter().fold(0.0, |s, &a| s + a.abs_sqr())
 }
 
@@ -68,15 +68,15 @@ mod tests {
 
     /// Verbatim copy of the nQIST `dotc` (`src/xca_dlr/grid.rs:217-221`,
     /// `impl Scalar for Complex`), the reference of `slice_dotc`.
-    fn nqist_dotc(x: &[Complex], y: &[Complex]) -> Complex {
+    fn dotc_reference(x: &[Complex], y: &[Complex]) -> Complex {
         x.iter()
             .zip(y)
             .fold(Complex::ZERO, |s, (&a, &b)| s + a.conj() * b)
     }
 
     /// Verbatim copy of the nQIST `normsq` (`src/xca_dlr/grid.rs:222-224`),
-    /// the reference of `slice_normsq`.
-    fn nqist_normsq(x: &[Complex]) -> f64 {
+    /// the reference of `slice_norm_sqr`.
+    fn normsq_reference(x: &[Complex]) -> f64 {
         x.iter().fold(0.0, |s, &a| s + a.abs_sqr())
     }
 
@@ -93,28 +93,13 @@ mod tests {
         slice_incr_scaled(&mut d, &v, Complex::new(0.0, 1.0));
         assert_eq!(d, [Complex::new(2.0, 1.5), Complex::new(-4.0, 2.5)]);
         let mut d = u;
-        slice_smul(&mut d, Complex::new(2.0, 0.0));
+        slice_scale(&mut d, Complex::new(2.0, 0.0));
         assert_eq!(d, [Complex::new(2.0, 2.0), Complex::new(-4.0, 1.0)]);
         let mut e: [Complex; 0] = [];
         slice_incr_by(&mut e, &[]);
         slice_incr_scaled(&mut e, &[], Complex::I);
-        slice_smul(&mut e, Complex::I);
+        slice_scale(&mut e, Complex::I);
         assert_eq!(e, []);
-    }
-
-    /// The inner product and the squared norm on literal vectors, the empty
-    /// slice included.
-    #[test]
-    fn dotc_and_normsq() {
-        let x = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
-        let y = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
-        // conj(x0) y0 = (1 - i)(0.5 - i) = -0.5 - 1.5i
-        // conj(x1) y1 = (-2 - 0.5i)(2 + 2i) = -3 - 5i
-        assert_eq!(slice_dotc(&x, &y), Complex::new(-3.5, -6.5));
-        // |x0|^2 = 2 and |x1|^2 = 4.25
-        assert_eq!(slice_normsq(&x), 6.25);
-        assert_eq!(slice_dotc(&[], &[]), Complex::ZERO);
-        assert_eq!(slice_normsq(&[]), 0.0);
     }
 
     /// `slice_incr_by` rejects vectors of different lengths.
@@ -131,15 +116,30 @@ mod tests {
         let _ = slice_dotc(&[Complex::ZERO], &[]);
     }
 
-    /// `slice_dotc` and `slice_normsq` are bit for bit the nQIST bodies on
+    /// The inner product and the squared norm on literal vectors, the empty
+    /// slice included.
+    #[test]
+    fn dotc_and_normsq() {
+        let x = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
+        let y = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
+        // conj(x0) y0 = (1 - i)(0.5 - i) = -0.5 - 1.5i
+        // conj(x1) y1 = (-2 - 0.5i)(2 + 2i) = -3 - 5i
+        assert_eq!(slice_dotc(&x, &y), Complex::new(-3.5, -6.5));
+        // |x0|^2 = 2 and |x1|^2 = 4.25
+        assert_eq!(slice_norm_sqr(&x), 6.25);
+        assert_eq!(slice_dotc(&[], &[]), Complex::ZERO);
+        assert_eq!(slice_norm_sqr(&[]), 0.0);
+    }
+
+    /// `slice_dotc` and `slice_norm_sqr` are bit for bit the nQIST bodies on
     /// 500 pseudo-random values.
     #[test]
-    fn matches_nqist_scalar() {
+    fn dotc_and_normsq_match_the_reference() {
         let mut rng = Lcg::new(3);
         let x: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
         let y: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
-        assert_eq!(slice_dotc(&x, &y), nqist_dotc(&x, &y));
-        assert_eq!(slice_normsq(&x), nqist_normsq(&x));
-        assert_eq!(slice_normsq(&y), nqist_normsq(&y));
+        assert_eq!(slice_dotc(&x, &y), dotc_reference(&x, &y));
+        assert_eq!(slice_norm_sqr(&x), normsq_reference(&x));
+        assert_eq!(slice_norm_sqr(&y), normsq_reference(&y));
     }
 }

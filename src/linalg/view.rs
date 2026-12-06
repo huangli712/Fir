@@ -80,7 +80,7 @@ mod tests {
         let view = m.as_view();
         assert_eq!((view.nrows(), view.ncols()), (2, 2));
         assert_eq!(view.get(1, 0), Complex::from(3.0));
-        let direct = MatrixRef::new(1, 4, m.raw());
+        let direct = MatrixRef::new(1, 4, m.as_slice());
         assert_eq!(direct.get(0, 3), Complex::from(4.0));
     }
 
