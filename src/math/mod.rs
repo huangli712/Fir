@@ -22,7 +22,7 @@ pub use bisect::bisect;
 pub use legendre::legendre;
 pub use linspace::linspace;
 pub use lorentzian::lorentzian;
-pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_f64, max_abs_f64};
+pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_real, max_abs_real};
 pub use minmax::{argmax, argmin};
 pub use nanmax::nan_max;
 pub use quadrature::gauss_legendre;

@@ -34,7 +34,7 @@ mod tests {
 
     /// KadanoffBaym `tests/fourier/integrals.rs:57-61`: the inline `linspace`
     /// of the integral tests, verbatim.
-    fn kb_linspace(a: f64, b: f64, n: usize) -> Vec<f64> {
+    fn linspace_reference(a: f64, b: f64, n: usize) -> Vec<f64> {
         (0..n)
             .map(|i| a + (b - a) * i as f64 / (n - 1) as f64)
             .collect()
@@ -80,7 +80,7 @@ mod tests {
             (1e-3, 5e-3, 9),
         ] {
             let x = linspace(a, b, n);
-            let want = kb_linspace(a, b, n);
+            let want = linspace_reference(a, b, n);
             assert_eq!(x.len(), n);
             for i in 0..n - 1 {
                 assert_eq!(x[i].to_bits(), want[i].to_bits(), "({a}, {b}, {n})[{i}]");

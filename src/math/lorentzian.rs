@@ -27,12 +27,12 @@ mod tests {
 
     /// Verbatim copy of the KadanoffBaym test helper
     /// (`tests/fourier/spectral.rs:29-31`), the reference of `lorentzian`.
-    fn kb_lorentz(w: f64, eps: f64, eta: f64) -> f64 {
+    fn lorentz_reference(w: f64, eps: f64, eta: f64) -> f64 {
         eta / (PI * ((w - eps) * (w - eps) + eta * eta))
     }
 
     /// Verbatim copy of the nQIST test helper (`src/spectral.rs:449-451`).
-    fn nqist_lorentzian(x: f64, eps: f64, gamma: f64) -> f64 {
+    fn lorentz_powi_reference(x: f64, eps: f64, gamma: f64) -> f64 {
         gamma / (PI * ((x - eps).powi(2) + gamma * gamma))
     }
 
@@ -56,8 +56,8 @@ mod tests {
     fn lorentzian_matches_the_references() {
         for x in linspace(-3.0, 5.0, 17) {
             for gamma in [0.1, 0.5, 2.0] {
-                assert_eq!(lorentzian(x, 1.0, gamma), kb_lorentz(x, 1.0, gamma));
-                let reference = nqist_lorentzian(x, 1.0, gamma);
+                assert_eq!(lorentzian(x, 1.0, gamma), lorentz_reference(x, 1.0, gamma));
+                let reference = lorentz_powi_reference(x, 1.0, gamma);
                 assert!((lorentzian(x, 1.0, gamma) - reference).abs() <= 1e-14 * reference);
             }
         }
