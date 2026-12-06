@@ -21,17 +21,15 @@ pub fn lorentzian(x: f64, x0: f64, gamma: f64) -> f64 {
 mod tests {
     use super::*;
 
-    use std::f64::consts::PI;
-
     use crate::math::{linspace, trapezoid};
 
-    /// Verbatim copy of the KadanoffBaym test helper
-    /// (`tests/fourier/spectral.rs:29-31`), the reference of `lorentzian`.
+    /// Reference Lorentzian in the product form, the comparison target of
+    /// `lorentzian`.
     fn lorentz_reference(w: f64, eps: f64, eta: f64) -> f64 {
         eta / (PI * ((w - eps) * (w - eps) + eta * eta))
     }
 
-    /// Verbatim copy of the nQIST test helper (`src/spectral.rs:449-451`).
+    /// Reference Lorentzian built on `powi(2)`, which rounds differently.
     fn lorentz_powi_reference(x: f64, eps: f64, gamma: f64) -> f64 {
         gamma / (PI * ((x - eps).powi(2) + gamma * gamma))
     }
@@ -50,8 +48,8 @@ mod tests {
         assert_eq!(lorentzian(3.0, 2.0, 0.5), 0.5 / (PI * 1.25));
     }
 
-    /// Bit-identical to the KadanoffBaym helper and within rounding of
-    /// the nQIST one.
+    /// Bit-identical to the product-form reference and within rounding of
+    /// the `powi` reference.
     #[test]
     fn lorentzian_matches_the_references() {
         for x in linspace(-3.0, 5.0, 17) {
