@@ -19,7 +19,7 @@ use crate::linalg::{lu_factor, lu_factor_real, lu_solve_mat, lu_solve_real};
 pub fn mat_inv(a: &DenseMat) -> DenseMat {
     let mut lu = a.clone();
     let piv = lu_factor(&mut lu);
-    lu_solve_mat(&lu, &piv, &DenseMat::identity(a.size()))
+    lu_solve_mat(&lu, &piv, &DenseMat::identity(a.dim()))
 }
 
 /// Matrix inverse via LU of a row-major `n x n` real matrix.
