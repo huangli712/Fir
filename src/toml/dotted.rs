@@ -11,6 +11,15 @@ use crate::toml::join_path;
 
 /// Descends into the sub-table `key` of `table`, creating it as a
 /// dotted-key parent when absent.
+///
+/// `table` is the parent table, `key` the sub-table key, `line` the 1-based
+/// source line of the created entry and `name` the dotted path used in
+/// diagnostics.
+///
+/// # Errors
+///
+/// Returns an error when the key holds an inline table, which cannot be
+/// extended, or a value that is not a table.
 pub(super) fn child_table_mut<'a>(
     table: &'a mut Table,
     key: &str,
@@ -42,6 +51,18 @@ pub(super) fn child_table_mut<'a>(
 
 /// Inserts a dotted key `keys = value` into `table`; `prefix` is the dotted
 /// path of `table` for diagnostics.
+///
+/// `table` is the target, `keys` the key path, `value` the value, `line` the
+/// 1-based source line and `prefix` the dotted path of `table`.
+///
+/// # Errors
+///
+/// Returns an error when an intermediate key holds an inline table or a
+/// value that is not a table, or when the full key is defined twice.
+///
+/// # Panics
+///
+/// Panics when `keys` is empty.
 pub(super) fn insert_dotted(
     table: &mut Table,
     keys: &[String],
