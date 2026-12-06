@@ -84,7 +84,7 @@ mod tests {
 
     /// Feynman `tests/peierls.rs:90-96`: the arithmetic of the Runge-Kutta
     /// loop of `propagator`, with the stage arrays spelled out.
-    fn feynman_step(
+    fn step_reference(
         f: impl Fn(f64, &[Complex]) -> Vec<Complex>,
         t: f64,
         y: &mut [Complex],
@@ -147,7 +147,7 @@ mod tests {
 
     /// Bit for bit the Feynman loop arithmetic on a fixed right-hand side.
     #[test]
-    fn rk4_matches_the_feynman_loop() {
+    fn rk4_matches_the_loop_reference() {
         let f = |t: f64, y: &[Complex]| -> Vec<Complex> {
             vec![
                 Complex::new(t, 0.0),
@@ -172,7 +172,7 @@ mod tests {
         }
         let mut want = y0;
         for k in 0..10 {
-            feynman_step(f, k as f64 * 0.05, &mut want, 0.05);
+            step_reference(f, k as f64 * 0.05, &mut want, 0.05);
         }
         for (a, (g, w)) in got.iter().zip(want).enumerate() {
             assert_eq!(g.re.to_bits(), w.re.to_bits(), "y[{a}].re");
