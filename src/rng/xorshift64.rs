@@ -7,7 +7,7 @@
 
 use crate::rng::Rng;
 
-/// The xorshift64 generator of RustED, with one `u64` of state.
+/// The xorshift64 generator, with one `u64` of state.
 pub struct Xorshift64(u64);
 
 impl Xorshift64 {
