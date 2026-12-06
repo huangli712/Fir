@@ -15,6 +15,12 @@ pub fn max_abs(x: &[Complex]) -> f64 {
     x.iter().map(|c| c.abs()).fold(0.0, f64::max)
 }
 
+/// Largest absolute value of the elements of `x`; an empty slice gives
+/// `0.0`. A NaN element is ignored, as in `max_abs`.
+pub fn max_abs_f64(x: &[f64]) -> f64 {
+    x.iter().map(|v| v.abs()).fold(0.0, f64::max)
+}
+
 /// Largest modulus of the element-wise differences of `a` and `b`; an
 /// empty slice gives `0.0`. A NaN difference is ignored, as in `max_abs`.
 ///
@@ -26,12 +32,6 @@ pub fn max_abs_diff(a: &[Complex], b: &[Complex]) -> f64 {
         .zip(b)
         .map(|(x, y)| (*x - *y).abs())
         .fold(0.0, f64::max)
-}
-
-/// Largest absolute value of the elements of `x`; an empty slice gives
-/// `0.0`. A NaN element is ignored, as in `max_abs`.
-pub fn max_abs_f64(x: &[f64]) -> f64 {
-    x.iter().map(|v| v.abs()).fold(0.0, f64::max)
 }
 
 /// Largest absolute value of the element-wise differences of `a` and `b`;
