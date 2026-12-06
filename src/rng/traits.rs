@@ -11,9 +11,7 @@ use crate::complex::Complex;
 
 /// The common interface of the deterministic pseudo-random generators.
 ///
-/// The generators are deterministic: a seed fixes the whole stream, and
-/// the streams are those of the three source projects, so that a ported
-/// test draws the same values as before.
+/// The generators are deterministic: a seed fixes the whole stream.
 pub trait Rng {
     /// Advance the generator and return the next raw `u64`.
     fn next_u64(&mut self) -> u64;
@@ -31,9 +29,9 @@ pub trait Rng {
     }
 
     /// Uniform index in `0..n`: the top 31 bits of the next `u64`, taken
-    /// modulo `n` (faithful to the Feynman helper). The distribution is
-    /// exact when `n` divides `2^31`; otherwise the lower residues are
-    /// slightly more likely (the modulo bias).
+    /// modulo `n`. The distribution is exact when `n` divides `2^31`;
+    /// otherwise the lower residues are slightly more likely (the modulo
+    /// bias).
     ///
     /// `n` is the number of the admissible values.
     ///
@@ -89,7 +87,7 @@ mod tests {
     /// independent draws (the defect to catch is a stream with equal
     /// real and imaginary parts).
     #[test]
-    fn rand_c64_scaled_range_and_independent_parts() {
+    fn rand_complex_scaled_range_and_independent_parts() {
         let mut s = SplitMix64::new(7);
         let xs: Vec<Complex> = (0..5000).map(|_| s.rand_complex(2.0)).collect();
         assert!(
@@ -115,7 +113,7 @@ mod tests {
     /// with the same seed, and the two generators are then in the same
     /// state.
     #[test]
-    fn rand_block_is_the_sequence_of_draws() {
+    fn rand_complex_is_the_sequence_of_draws() {
         let (mut a, mut b) = (SplitMix64::new(11), SplitMix64::new(11));
         let block: Vec<Complex> = (0..6).map(|_| a.rand_complex(2.0)).collect();
         let single: Vec<Complex> = (0..6)
@@ -133,7 +131,7 @@ mod tests {
     /// A zero range is rejected.
     #[test]
     #[should_panic(expected = "random_index: n must be positive")]
-    fn random_usize_rejects_zero() {
+    fn random_index_rejects_zero() {
         let mut rng = Lcg::new(1);
         let _ = rng.random_index(0);
     }

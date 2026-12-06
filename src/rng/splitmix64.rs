@@ -7,7 +7,7 @@
 
 use crate::rng::Rng;
 
-/// The splitmix64 generator of KadanoffBaym, with one `u64` of state.
+/// The splitmix64 generator, with one `u64` of state.
 pub struct SplitMix64(u64);
 
 impl SplitMix64 {
