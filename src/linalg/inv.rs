@@ -6,13 +6,9 @@
 //           row-major slices
 //
 
-//!
-//! Matrix inverses through LU factorization.
-//!
-
 use crate::linalg::DenseMat;
 
-use crate::linalg::lu::{lu_factor, lu_factor_real, lu_solve_mat, lu_solve_real};
+use crate::linalg::{lu_factor, lu_factor_real, lu_solve_mat, lu_solve_real};
 
 /// Matrix inverse via LU.
 ///

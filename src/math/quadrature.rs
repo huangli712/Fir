@@ -7,7 +7,7 @@
 
 use std::f64::consts::PI;
 
-use crate::math::legendre::legendre;
+use crate::math::legendre;
 
 /// Gauss-Legendre nodes and weights on `[-1, 1]` (Newton iteration from
 /// the Chebyshev initial guess, as in cppdlr).
