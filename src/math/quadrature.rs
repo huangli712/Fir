@@ -10,12 +10,13 @@ use std::f64::consts::PI;
 use crate::math::legendre;
 
 /// Gauss-Legendre nodes and weights on `[-1, 1]` (Newton iteration from
-/// the Chebyshev initial guess, as in cppdlr).
+/// the Chebyshev initial guess).
 ///
 /// `n` is the number of points. The nodes come in ascending order and the
 /// weights sum to 2.
 ///
 /// # Panics
+///
 /// Panics when `n` is zero, or when the Newton iteration does not
 /// converge.
 pub fn gauss_legendre(n: usize) -> (Vec<f64>, Vec<f64>) {
@@ -55,11 +56,11 @@ pub fn gauss_legendre(n: usize) -> (Vec<f64>, Vec<f64>) {
 mod tests {
     use super::*;
 
-    /// Number of Gauss-Legendre points used by the ported test.
+    /// Number of Gauss-Legendre points used by the first test.
     const P: usize = 24;
 
-    /// nQIST `gauss_legendre_nodes_and_weights`: symmetric nodes and weights,
-    /// and exactness for polynomials up to degree `2 P - 1`.
+    /// Symmetric nodes and weights, and exactness for polynomials up to degree
+    /// `2 P - 1`.
     #[test]
     fn gauss_legendre_nodes_and_weights() {
         let (x, w) = gauss_legendre(P);
@@ -73,7 +74,7 @@ mod tests {
                 "the weights must be symmetric"
             );
         }
-        // Gauss-Legendre quadrature is exact for polynomials up to degree 2P - 1
+        // a P-point Gauss-Legendre rule is exact up to degree 2P - 1
         for degree in [0usize, 1, 20, 2 * P - 1] {
             let exact = if degree % 2 == 1 {
                 0.0

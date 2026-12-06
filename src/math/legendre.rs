@@ -5,12 +5,14 @@
 // Purpose : Legendre polynomial and derivative by the three-term recurrence
 //
 
-/// Legendre polynomial `P_n(x)` and its derivative, by the three-term recurrence.
+/// Legendre polynomial `P_n(x)` and its derivative, by the three-term
+/// recurrence.
 ///
 /// `n` is the degree and `x` the evaluation point.
 ///
-/// At `x = 1` or `x = -1` and `n >= 2` the derivative is a NaN (the 0 / 0
-/// of the source formula, kept on purpose).
+/// At `x = 1` or `x = -1` and `n >= 2` the derivative is a NaN: the
+/// numerator and the denominator `x * x - 1.0` both vanish there, and this
+/// is not guarded on purpose.
 pub fn legendre(n: usize, x: f64) -> (f64, f64) {
     if n == 0 {
         return (1.0, 0.0);
@@ -19,7 +21,7 @@ pub fn legendre(n: usize, x: f64) -> (f64, f64) {
         return (x, 1.0);
     }
     // (p_prev2, p_prev1) = (P_{i-1}, P_i) starting from (P_0, P_1); the
-    // recurrence evaluates P_{i+1} with the same operations as cppdlr.
+    // recurrence evaluates P_{i+1}.
     let (mut p_prev2, mut p_prev1) = (1.0, x);
     for i in 1..n {
         let p = ((2 * i + 1) as f64 * x * p_prev1 - i as f64 * p_prev2) / (i + 1) as f64;
