@@ -5,20 +5,13 @@
 // Purpose : the TOML-subset parser
 //
 
-//!
-//! Parser for the TOML subset.
-//!
-//! Supported: `[a]` and `[a.b]` headers, dotted keys, `#` comments, basic
-//! strings, decimal integers and floats, booleans, single-line arrays,
-//! inline tables and arrays of tables `[[a]]`. Every diagnostic carries the
-//! 1-based source line; the path names the key being defined when known.
-//!
-
 use std::mem::discriminant;
 
-use crate::toml::value::{Diag, Origin, Table, Value};
+use crate::toml::{Diag, Origin, Table, Value};
 
-use crate::toml::value::join_path;
+use crate::toml::dotted::insert_dotted;
+use crate::toml::header::{open_array_table, open_table, table_at};
+use crate::toml::path::join_path;
 
 /// Character-level parser; `line` is the 1-based line of `chars[pos]`.
 struct Parser {
@@ -337,6 +330,11 @@ impl Parser {
 /// Parses a configuration document into its root table.
 ///
 /// `text` is the document to parse.
+///
+/// Supported: `[a]` and `[a.b]` headers, dotted keys, `#` comments, basic
+/// strings, decimal integers and floats, booleans, single-line arrays,
+/// inline tables and arrays of tables `[[a]]`. Every diagnostic carries the
+/// 1-based source line; the path names the key being defined when known.
 pub fn parse(text: &str) -> Result<Table, Diag> {
     Parser::new(text).document()
 }
@@ -372,193 +370,6 @@ fn parse_number(token: &str) -> Option<Value> {
         x.is_finite().then_some(Value::Float(x))
     } else {
         token.parse::<i64>().ok().map(Value::Integer)
-    }
-}
-
-/// Table holding the current header; the path only names tables and arrays
-/// of tables (their last element), as created by the header handlers.
-fn table_at<'a>(root: &'a mut Table, path: &[String]) -> &'a mut Table {
-    let mut current = root;
-    for key in path {
-        current = match current.get_mut(key) {
-            Some(Value::Table(inner)) => inner,
-            Some(Value::TableArray(items)) => items
-                .last_mut()
-                .expect("arrays of tables hold at least one table"),
-            _ => panic!("current header path only names tables"),
-        };
-    }
-    current
-}
-
-/// Walks to the table at `path`, creating implicit parents.
-fn header_walk<'a>(
-    root: &'a mut Table,
-    path: &[String],
-    line: usize,
-) -> Result<&'a mut Table, Diag> {
-    let mut current = root;
-    for (depth, key) in path.iter().enumerate() {
-        let name = path[..=depth].join(".");
-        if current.get(key).is_none() {
-            current.push(
-                key.clone(),
-                line,
-                Value::Table(Table::new(Origin::Implicit)),
-            );
-        }
-        current = match current.get_mut(key) {
-            Some(Value::Table(inner)) if inner.origin == Origin::Inline => {
-                return Err(Diag::at(
-                    &name,
-                    line,
-                    "an inline table cannot be extended by a header",
-                ));
-            }
-            Some(Value::Table(inner)) => inner,
-            Some(Value::TableArray(items)) => items
-                .last_mut()
-                .expect("arrays of tables hold at least one table"),
-            Some(other) => {
-                return Err(Diag::at(
-                    &name,
-                    line,
-                    format!("key is not a table: found {}", other.type_name()),
-                ));
-            }
-            None => unreachable!("the entry pushed above exists"),
-        };
-    }
-    Ok(current)
-}
-
-/// Defines `[a.b]`; conflicts are decided on the full resolved path.
-fn open_table(root: &mut Table, path: &[String], line: usize) -> Result<(), Diag> {
-    let name = path.join(".");
-    let (last, parents) = path.split_last().expect("header paths are never empty");
-    let parent = header_walk(root, parents, line)?;
-    match parent.get_mut(last) {
-        None => {
-            parent.push(last.clone(), line, Value::Table(Table::new(Origin::Header)));
-            Ok(())
-        }
-        Some(Value::Table(inner)) if inner.origin == Origin::Implicit => {
-            inner.origin = Origin::Header;
-            Ok(())
-        }
-        Some(Value::Table(inner)) if inner.origin == Origin::Header => {
-            Err(Diag::at(&name, line, "table is declared twice"))
-        }
-        Some(Value::Table(inner)) if inner.origin == Origin::DottedKey => Err(Diag::at(
-            &name,
-            line,
-            "table is already defined by a dotted key",
-        )),
-        Some(Value::Table(_)) => Err(Diag::at(
-            &name,
-            line,
-            "an inline table cannot be extended by a header",
-        )),
-        Some(Value::TableArray(_)) => Err(Diag::at(
-            &name,
-            line,
-            "table header cannot be mixed with an array of tables",
-        )),
-        Some(other) => Err(Diag::at(
-            &name,
-            line,
-            format!("key already holds a value of type {}", other.type_name()),
-        )),
-    }
-}
-
-/// Appends an element to `[[a.b]]`.
-fn open_array_table(root: &mut Table, path: &[String], line: usize) -> Result<(), Diag> {
-    let name = path.join(".");
-    let (last, parents) = path.split_last().expect("header paths are never empty");
-    let parent = header_walk(root, parents, line)?;
-    match parent.get_mut(last) {
-        None => {
-            parent.push(
-                last.clone(),
-                line,
-                Value::TableArray(vec![Table::new(Origin::Header)]),
-            );
-            Ok(())
-        }
-        Some(Value::TableArray(items)) => {
-            items.push(Table::new(Origin::Header));
-            Ok(())
-        }
-        Some(Value::Table(_)) => Err(Diag::at(
-            &name,
-            line,
-            "array of tables cannot be mixed with a table header",
-        )),
-        Some(Value::Array(_)) => Err(Diag::at(
-            &name,
-            line,
-            "a static array cannot be extended by a header",
-        )),
-        Some(other) => Err(Diag::at(
-            &name,
-            line,
-            format!("key already holds a value of type {}", other.type_name()),
-        )),
-    }
-}
-
-/// Descends into the sub-table `key` of `table`, creating it as a
-/// dotted-key parent when absent.
-fn child_table_mut<'a>(
-    table: &'a mut Table,
-    key: &str,
-    line: usize,
-    name: &str,
-) -> Result<&'a mut Table, Diag> {
-    if table.get(key).is_none() {
-        table.push(
-            key.to_string(),
-            line,
-            Value::Table(Table::new(Origin::DottedKey)),
-        );
-    }
-    match table.get_mut(key) {
-        Some(Value::Table(inner)) if inner.origin == Origin::Inline => {
-            Err(Diag::at(name, line, "an inline table cannot be extended"))
-        }
-        Some(Value::Table(inner)) => Ok(inner),
-        Some(other) => Err(Diag::at(
-            name,
-            line,
-            format!("key already holds a value of type {}", other.type_name()),
-        )),
-        None => unreachable!("the entry pushed above exists"),
-    }
-}
-
-/// Inserts a dotted key `keys = value` into `table`; `prefix` is the dotted
-/// path of `table` for diagnostics.
-fn insert_dotted(
-    table: &mut Table,
-    keys: &[String],
-    value: Value,
-    line: usize,
-    prefix: &str,
-) -> Result<(), Diag> {
-    let (last, parents) = keys.split_last().expect("key paths are never empty");
-    let mut current = table;
-    for (depth, key) in parents.iter().enumerate() {
-        let name = join_path(prefix, &keys[..=depth].join("."));
-        current = child_table_mut(current, key, line, &name)?;
-    }
-    let name = join_path(prefix, &keys.join("."));
-    match current.get(last) {
-        Some(_) => Err(Diag::at(&name, line, "key is defined twice")),
-        None => {
-            current.push(last.clone(), line, value);
-            Ok(())
-        }
     }
 }
 
