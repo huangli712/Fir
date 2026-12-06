@@ -5,7 +5,7 @@
 // Purpose : the TOML subset value
 //
 
-use crate::toml::table::Table;
+use crate::toml::Table;
 
 /// A TOML subset value.
 #[derive(Clone, Debug, PartialEq)]

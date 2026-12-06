@@ -11,7 +11,7 @@ use crate::toml::{Diag, Origin, Table, Value};
 
 use crate::toml::dotted::insert_dotted;
 use crate::toml::header::{open_array_table, open_table, table_at};
-use crate::toml::path::join_path;
+use crate::toml::join_path;
 
 /// Character-level parser; `line` is the 1-based line of `chars[pos]`.
 struct Parser {

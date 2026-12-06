@@ -5,11 +5,9 @@
 // Purpose : typed accessors for integers and index arrays
 //
 
-use crate::toml::diag::Diag;
-use crate::toml::table::{Entry, Table};
-use crate::toml::value::Value;
+use crate::toml::{Diag, Entry, Table, Value};
 
-use crate::toml::path::join_path;
+use crate::toml::join_path;
 
 /// An integer of at least `min`.
 ///
