@@ -13,16 +13,20 @@ use crate::toml::dotted::insert_dotted;
 use crate::toml::header::{open_array_table, open_table, table_at};
 use crate::toml::join_path;
 
-/// Character-level parser; `line` is the 1-based line of `chars[pos]`.
+/// Character-level parser of a configuration document.
 struct Parser {
+    /// The characters of the document.
     chars: Vec<char>,
 
+    /// Index of the next character in `chars`.
     pos: usize,
 
+    /// 1-based line of `chars[pos]`.
     line: usize,
 }
 
 impl Parser {
+    /// Starts at the first character of `text`, on line 1.
     fn new(text: &str) -> Self {
         Parser {
             chars: text.chars().collect(),
@@ -31,10 +35,12 @@ impl Parser {
         }
     }
 
+    /// The next character, `None` at the end of the document.
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
     }
 
+    /// Consumes the next character and counts a newline.
     fn bump(&mut self) -> Option<char> {
         let c = self.peek()?;
         self.pos += 1;
@@ -44,16 +50,21 @@ impl Parser {
         Some(c)
     }
 
+    /// A diagnostic at the current line.
+    ///
+    /// `path` is the dotted key path and `message` the description.
     fn err(&self, path: &str, message: impl Into<String>) -> Diagnostic {
         Diagnostic::at(path, self.line, message)
     }
 
+    /// Skips spaces, tabs and carriage returns.
     fn skip_ws(&mut self) {
         while matches!(self.peek(), Some(' ' | '\t' | '\r')) {
             self.pos += 1;
         }
     }
 
+    /// Skips a comment up to, not including, the newline.
     fn skip_comment(&mut self) {
         while !matches!(self.peek(), None | Some('\n')) {
             self.pos += 1;
@@ -75,6 +86,10 @@ impl Parser {
         }
     }
 
+    /// Consumes `wanted`, or reports the character found instead.
+    ///
+    /// `wanted` is the expected character and `path` the dotted key path used
+    /// in the diagnostic.
     fn expect(&mut self, wanted: char, path: &str) -> Result<(), Diagnostic> {
         match self.peek() {
             Some(c) if c == wanted => {
@@ -87,6 +102,8 @@ impl Parser {
     }
 
     /// End of a statement: whitespace, an optional comment, a newline or EOF.
+    ///
+    /// `path` is the dotted key path used in the diagnostic.
     fn end_of_line(&mut self, path: &str) -> Result<(), Diagnostic> {
         self.skip_ws();
         if self.peek() == Some('#') {
@@ -98,6 +115,7 @@ impl Parser {
         }
     }
 
+    /// Parses the whole document into its root table.
     fn document(&mut self) -> Result<Table, Diagnostic> {
         let mut root = Table::new(Origin::Implicit);
         let mut current: Vec<String> = Vec::new();
@@ -152,6 +170,7 @@ impl Parser {
         }
     }
 
+    /// A bare key: ASCII letters, digits, `-` and `_`; quotes are rejected.
     fn bare_key(&mut self) -> Result<String, Diagnostic> {
         let is_key_char = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
         match self.peek() {
@@ -180,6 +199,9 @@ impl Parser {
         Ok((keys, value))
     }
 
+    /// A value: basic string, inline table, array, boolean or number.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn value(&mut self, path: &str) -> Result<Value, Diagnostic> {
         match self.peek() {
             Some('"') => Ok(Value::String(self.string(path)?)),
@@ -193,6 +215,10 @@ impl Parser {
         }
     }
 
+    /// A basic string; the escapes `\\`, `\"`, `\n`, `\t` and `\r` are decoded,
+    /// and a newline or the end of the document means it is unterminated.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn string(&mut self, path: &str) -> Result<String, Diagnostic> {
         self.pos += 1;
         let mut out = String::new();
@@ -219,6 +245,9 @@ impl Parser {
         }
     }
 
+    /// `true` or `false`, read from the word ahead.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn boolean(&mut self, path: &str) -> Result<Value, Diagnostic> {
         let mut word = String::new();
         while let Some(c) = self
@@ -235,6 +264,9 @@ impl Parser {
         }
     }
 
+    /// A decimal integer or float, read from the token ahead.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn number(&mut self, path: &str) -> Result<Value, Diagnostic> {
         let mut token = String::new();
         while let Some(c) = self
@@ -247,6 +279,10 @@ impl Parser {
         parse_number(&token).ok_or_else(|| self.err(path, format!("invalid number `{token}`")))
     }
 
+    /// A single-line array; the elements share one type and a trailing comma
+    /// is allowed.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn array(&mut self, path: &str) -> Result<Value, Diagnostic> {
         self.pos += 1;
         let mut items: Vec<Value> = Vec::new();
@@ -290,6 +326,9 @@ impl Parser {
         }
     }
 
+    /// A single-line inline table; a trailing comma is allowed.
+    ///
+    /// `path` is the dotted key path used in diagnostics.
     fn inline_table(&mut self, path: &str) -> Result<Value, Diagnostic> {
         self.pos += 1;
         let mut table = Table::new(Origin::Inline);
@@ -333,13 +372,20 @@ impl Parser {
 ///
 /// Supported: `[a]` and `[a.b]` headers, dotted keys, `#` comments, basic
 /// strings, decimal integers and floats, booleans, single-line arrays,
-/// inline tables and arrays of tables `[[a]]`. Every diagnostic carries the
-/// 1-based source line; the path names the key being defined when known.
+/// inline tables and arrays of tables `[[a]]`.
+///
+/// # Errors
+///
+/// Returns a diagnostic when the document violates the supported syntax or
+/// defines a key or a table twice. Every diagnostic carries the 1-based
+/// source line; the path names the key being defined when known.
 pub fn parse(text: &str) -> Result<Table, Diagnostic> {
     Parser::new(text).document()
 }
 
 /// Validates the TOML-subset number syntax and converts a token.
+///
+/// `token` is the number token, without surrounding whitespace.
 fn parse_number(token: &str) -> Option<Value> {
     let body = token.strip_prefix(['+', '-']).unwrap_or(token);
     let is_float = body.contains(['.', 'e', 'E']);
@@ -430,7 +476,8 @@ mod tests {
         assert_eq!(table_of(text, &["t", "a"]).origin, Origin::DottedKey);
     }
 
-    /// Leading, trailing and indented comments are skipped; a hash inside a string stays.
+    /// Leading, trailing and indented comments are skipped; a hash inside a
+    /// string stays.
     #[test]
     fn comments_everywhere() {
         let text = "# lead\na = 1 # trailing\n\t# indented\nb = \"x#y\"  # hash inside string\n";
@@ -495,10 +542,17 @@ mod tests {
         assert_eq!(value_of("a = false\n", &["a"]), Value::Boolean(false));
     }
 
-    /// Single-line arrays parse: empty, nested, of strings, and with a trailing comma.
+    /// Single-line arrays parse: empty, nested, of strings, and with a
+    /// trailing comma.
     #[test]
     fn arrays() {
-        let text = "a = [1, 2, 3]\nb = []\nc = [1, 2,]\nd = [[1, 2], [3]]\ne = [\"x\", \"y\"]\nf = [ 1 , 2 ]\n";
+        let text = r#"a = [1, 2, 3]
+b = []
+c = [1, 2,]
+d = [[1, 2], [3]]
+e = ["x", "y"]
+f = [ 1 , 2 ]
+"#;
         let list = |path: &[&str]| match value_of(text, path) {
             Value::Array(items) => items,
             other => panic!("{other:?} is not an array"),
@@ -571,7 +625,8 @@ mod tests {
     /// A deeper header may extend the table of a dotted key.
     #[test]
     fn sub_table_of_a_dotted_key_table_is_allowed() {
-        // `[fruit.apple]` is invalid, but `[fruit.apple.texture]` adds a sub-table
+        // `[fruit.apple]` is invalid, but `[fruit.apple.texture]` adds a
+        // sub-table
         let text = "[fruit]\napple.color = \"red\"\n[fruit.apple.texture]\nsmooth = true\n";
         assert_eq!(
             value_of(text, &["fruit", "apple", "texture", "smooth"]),
@@ -855,10 +910,15 @@ mod tests {
         assert_eq!(diag.path, "a");
     }
 
-    /// A KadanoffBaym style document: headers and inline tables.
+    /// A document with headers and inline tables.
     #[test]
     fn parses_headers_and_inline_tables() {
-        let text = "[base]\ncontour = { nt = 10, ntau = 40, solve_order = 3 }\nsolver = { mats_max_iter = 100, bootstrap_max_iter = 50, corrector_steps = 3 }\n[base.quick]\ncontour = { nt = 3, ntau = 80 }\n";
+        let text = r"[base]
+contour = { nt = 10, ntau = 40, solve_order = 3 }
+solver = { mats_max_iter = 100, bootstrap_max_iter = 50, corrector_steps = 3 }
+[base.quick]
+contour = { nt = 3, ntau = 80 }
+";
         assert!(matches!(
             value_of(text, &["base", "contour"]),
             Value::Table(_)
@@ -879,10 +939,16 @@ mod tests {
         );
     }
 
-    /// An nQIST style document: numbers and numeric arrays in order.
+    /// A document with numbers and numeric arrays.
     #[test]
     fn parses_numbers_and_numeric_arrays() {
-        let text = "[solver]\nmax_iter = 200\nbeta = 40.0\nU = 4.6\nsectors = [0, 1, 2]\ned_shift = [0.0, 0.5]\n";
+        let text = r"[solver]
+max_iter = 200
+beta = 40.0
+U = 4.6
+sectors = [0, 1, 2]
+ed_shift = [0.0, 0.5]
+";
         assert_eq!(value_of(text, &["solver", "max_iter"]), Value::Integer(200));
         assert_eq!(value_of(text, &["solver", "beta"]), Value::Float(40.0));
         assert_eq!(value_of(text, &["solver", "U"]), Value::Float(4.6));
