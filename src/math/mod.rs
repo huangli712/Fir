@@ -9,17 +9,21 @@ mod bisect;
 mod integrator;
 mod legendre;
 mod linspace;
+mod lorentzian;
 mod maxabs;
 mod minmax;
 mod nanmax;
 mod quadrature;
+mod trapezoid;
 
 pub use integrator::Rk4;
 
 pub use bisect::bisect;
 pub use legendre::legendre;
 pub use linspace::linspace;
+pub use lorentzian::lorentzian;
 pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_f64, max_abs_f64};
 pub use minmax::{argmax, argmin};
 pub use nanmax::nan_max;
 pub use quadrature::gauss_legendre;
+pub use trapezoid::trapezoid;
