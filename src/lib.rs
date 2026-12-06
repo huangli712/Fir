@@ -15,14 +15,15 @@
 //! * complex-number arithmetic (`complex`)
 //! * deterministic pseudo-random generators (`rng`)
 //! * dense complex and real linear algebra (`linalg`)
-//! * Gauss-Legendre rules, an RK4 integrator, bisection, linspace and
-//!   extrema (`math`)
+//! * Gauss-Legendre rules, an RK4 integrator, bisection, linspace, the
+//!   trapezoidal rule, a Lorentzian and extrema (`math`)
 //! * binomial coefficients, gcd and lcm, permutation signs and disjoint
 //!   sets (`combinatorics`)
 //! * C-style `%e` and `%g` number formatting (`format`)
 //! * atomic file writing (`fs`)
 //! * a TOML-subset parser with typed accessors (`toml`)
-//! * closeness assertions and temporary-path guards for tests (`testing`)
+//! * closeness assertions, pseudo-random inputs and temporary-path
+//!   guards for tests (`testing`)
 //! * benchmark environment information (`sys`)
 //!
 
@@ -43,7 +44,8 @@ pub mod fs;
 /// Dense complex and real linear algebra.
 pub mod linalg;
 
-/// Small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection, linspace and extrema.
+/// Small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection,
+/// linspace, the trapezoidal rule, a Lorentzian and extrema.
 pub mod math;
 
 /// Deterministic pseudo-random generators.
@@ -52,7 +54,7 @@ pub mod rng;
 /// Benchmark environment information.
 pub mod sys;
 
-/// Closeness assertions and temporary-path guards for tests.
+/// Closeness assertions, pseudo-random inputs and temporary-path guards for tests.
 pub mod testing;
 
 /// A TOML-subset parser with typed accessors.
