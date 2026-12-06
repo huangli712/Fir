@@ -5,18 +5,46 @@
 // Purpose : typed accessors for integers and index arrays
 //
 
-use crate::toml::{Diag, Entry, Table, Value};
+use crate::toml::{Diagnostic, Entry, Table, Value};
 
 use crate::toml::join_path;
+
+/// An even integer of at least `min`.
+///
+/// `entry` holds the value, `path` is the dotted key path used in
+/// diagnostics, `min` is the lower bound and `diags` collects the
+/// diagnostics.
+pub fn even_integer_at_least(
+    entry: &Entry,
+    path: &str,
+    min: i64,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<i64> {
+    let n = integer_at_least(entry, path, min, diags)?;
+    if n % 2 != 0 {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            format!("expected an even integer >= {min}, found {n}"),
+        ));
+        return None;
+    }
+    Some(n)
+}
 
 /// An integer of at least `min`.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics, `min` is the lower bound and `diags` collects the
 /// diagnostics.
-pub fn integer_at_least(entry: &Entry, path: &str, min: i64, diags: &mut Vec<Diag>) -> Option<i64> {
+pub fn integer_at_least(
+    entry: &Entry,
+    path: &str,
+    min: i64,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<i64> {
     let Value::Integer(n) = entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected integer, found {}", entry.value.type_name()),
@@ -24,7 +52,7 @@ pub fn integer_at_least(entry: &Entry, path: &str, min: i64, diags: &mut Vec<Dia
         return None;
     };
     if n < min {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected an integer >= {min}, found {n}"),
@@ -32,31 +60,6 @@ pub fn integer_at_least(entry: &Entry, path: &str, min: i64, diags: &mut Vec<Dia
         return None;
     }
     Some(n)
-}
-
-/// An integer of at least `min`, returned as a `usize`.
-///
-/// `entry` holds the value, `path` is the dotted key path used in
-/// diagnostics, `min` is the lower bound and `diags` collects the
-/// diagnostics.
-pub fn index_at_least(entry: &Entry, path: &str, min: i64, diags: &mut Vec<Diag>) -> Option<usize> {
-    let Value::Integer(n) = entry.value else {
-        diags.push(Diag::at(
-            path,
-            entry.line,
-            format!("expected integer, found {}", entry.value.type_name()),
-        ));
-        return None;
-    };
-    if n < min {
-        diags.push(Diag::at(
-            path,
-            entry.line,
-            format!("expected an integer >= {min}, found {n}"),
-        ));
-        return None;
-    }
-    usize::try_from(n).ok()
 }
 
 /// An integer in the closed range `lo..=hi`.
@@ -69,10 +72,10 @@ pub fn integer_in_range(
     path: &str,
     lo: i64,
     hi: i64,
-    diags: &mut Vec<Diag>,
+    diags: &mut Vec<Diagnostic>,
 ) -> Option<i64> {
     let Value::Integer(n) = entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected integer, found {}", entry.value.type_name()),
@@ -80,7 +83,7 @@ pub fn integer_in_range(
         return None;
     };
     if !(lo..=hi).contains(&n) {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected an integer in {lo}..={hi}, found {n}"),
@@ -90,69 +93,13 @@ pub fn integer_in_range(
     Some(n)
 }
 
-/// An even integer of at least `min`.
-///
-/// `entry` holds the value, `path` is the dotted key path used in
-/// diagnostics, `min` is the lower bound and `diags` collects the
-/// diagnostics.
-pub fn even_integer(entry: &Entry, path: &str, min: i64, diags: &mut Vec<Diag>) -> Option<i64> {
-    let n = integer_at_least(entry, path, min, diags)?;
-    if n % 2 != 0 {
-        diags.push(Diag::at(
-            path,
-            entry.line,
-            format!("expected an even integer >= {min}, found {n}"),
-        ));
-        return None;
-    }
-    Some(n)
-}
-
-/// An array of indices, integers of at least zero; `None` when not an
-/// array or an element is invalid.
-///
-/// `entry` holds the value, `path` is the dotted key path used in
-/// diagnostics and `diags` collects the diagnostics.
-pub fn index_array(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<Vec<usize>> {
-    let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
-            path,
-            entry.line,
-            format!("expected array, found {}", entry.value.type_name()),
-        ));
-        return None;
-    };
-    let mut out = Vec::with_capacity(items.len());
-    let mut ok = true;
-    for (k, item) in items.iter().enumerate() {
-        match item {
-            Value::Integer(n) if *n >= 0 => out.push(*n as usize),
-            Value::Integer(n) => {
-                diags.push(Diag::nowhere(
-                    &join_path(path, &k.to_string()),
-                    format!("expected an integer >= 0, found {n}"),
-                ));
-                ok = false;
-            }
-            other => {
-                diags.push(Diag::nowhere(
-                    &join_path(path, &k.to_string()),
-                    format!("expected integer, found {}", other.type_name()),
-                ));
-                ok = false;
-            }
-        }
-    }
-    ok.then_some(out)
-}
-
 /// An array of integers; `None` when not an array or an element is invalid.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
-pub fn integer_vector(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Option<Vec<i64>> {
+pub fn integer_array(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<Vec<i64>> {
     let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected array, found {}", entry.value.type_name()),
@@ -165,53 +112,7 @@ pub fn integer_vector(entry: &Entry, path: &str, diags: &mut Vec<Diag>) -> Optio
         match item {
             Value::Integer(n) => out.push(*n),
             other => {
-                diags.push(Diag::nowhere(
-                    &join_path(path, &k.to_string()),
-                    format!("expected integer, found {}", other.type_name()),
-                ));
-                ok = false;
-            }
-        }
-    }
-    ok.then_some(out)
-}
-
-/// A non-empty array of integers of at least 1; `None` when not an array
-/// or an element is invalid.
-///
-/// `entry` holds the value, `path` is the dotted key path used in
-/// diagnostics and `diags` collects the diagnostics.
-pub fn positive_index_array(
-    entry: &Entry,
-    path: &str,
-    diags: &mut Vec<Diag>,
-) -> Option<Vec<usize>> {
-    let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
-            path,
-            entry.line,
-            format!("expected array, found {}", entry.value.type_name()),
-        ));
-        return None;
-    };
-    if items.is_empty() {
-        diags.push(Diag::at(path, entry.line, "expected at least one entry"));
-        return None;
-    }
-    let mut out = Vec::with_capacity(items.len());
-    let mut ok = true;
-    for (k, item) in items.iter().enumerate() {
-        match item {
-            Value::Integer(n) if *n >= 1 => out.push(*n as usize),
-            Value::Integer(n) => {
-                diags.push(Diag::nowhere(
-                    &join_path(path, &k.to_string()),
-                    format!("expected an integer >= 1, found {n}"),
-                ));
-                ok = false;
-            }
-            other => {
-                diags.push(Diag::nowhere(
+                diags.push(Diagnostic::without_line(
                     &join_path(path, &k.to_string()),
                     format!("expected integer, found {}", other.type_name()),
                 ));
@@ -230,10 +131,10 @@ pub fn positive_index_array(
 pub fn nonnegative_integer_array(
     entry: &Entry,
     path: &str,
-    diags: &mut Vec<Diag>,
+    diags: &mut Vec<Diagnostic>,
 ) -> Option<Vec<i64>> {
     let Value::Array(items) = &entry.value else {
-        diags.push(Diag::at(
+        diags.push(Diagnostic::at(
             path,
             entry.line,
             format!("expected array, found {}", entry.value.type_name()),
@@ -246,7 +147,7 @@ pub fn nonnegative_integer_array(
         match item {
             Value::Integer(x) if *x >= 0 => out.push(*x),
             Value::Integer(x) => {
-                diags.push(Diag::at(
+                diags.push(Diagnostic::at(
                     &join_path(path, &n.to_string()),
                     entry.line,
                     format!("expected an integer >= 0, found {x}"),
@@ -254,9 +155,77 @@ pub fn nonnegative_integer_array(
                 ok = false;
             }
             other => {
-                diags.push(Diag::at(
+                diags.push(Diagnostic::at(
                     &join_path(path, &n.to_string()),
                     entry.line,
+                    format!("expected integer, found {}", other.type_name()),
+                ));
+                ok = false;
+            }
+        }
+    }
+    ok.then_some(out)
+}
+
+/// An integer of at least `min`, returned as a `usize`.
+///
+/// `entry` holds the value, `path` is the dotted key path used in
+/// diagnostics, `min` is the lower bound and `diags` collects the
+/// diagnostics.
+pub fn index_at_least(
+    entry: &Entry,
+    path: &str,
+    min: i64,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<usize> {
+    let Value::Integer(n) = entry.value else {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            format!("expected integer, found {}", entry.value.type_name()),
+        ));
+        return None;
+    };
+    if n < min {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            format!("expected an integer >= {min}, found {n}"),
+        ));
+        return None;
+    }
+    usize::try_from(n).ok()
+}
+
+/// An array of indices, integers of at least zero; `None` when not an
+/// array or an element is invalid.
+///
+/// `entry` holds the value, `path` is the dotted key path used in
+/// diagnostics and `diags` collects the diagnostics.
+pub fn index_array(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Option<Vec<usize>> {
+    let Value::Array(items) = &entry.value else {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            format!("expected array, found {}", entry.value.type_name()),
+        ));
+        return None;
+    };
+    let mut out = Vec::with_capacity(items.len());
+    let mut ok = true;
+    for (k, item) in items.iter().enumerate() {
+        match item {
+            Value::Integer(n) if *n >= 0 => out.push(*n as usize),
+            Value::Integer(n) => {
+                diags.push(Diagnostic::without_line(
+                    &join_path(path, &k.to_string()),
+                    format!("expected an integer >= 0, found {n}"),
+                ));
+                ok = false;
+            }
+            other => {
+                diags.push(Diagnostic::without_line(
+                    &join_path(path, &k.to_string()),
                     format!("expected integer, found {}", other.type_name()),
                 ));
                 ok = false;
@@ -272,29 +241,79 @@ pub fn nonnegative_integer_array(
 /// `table` is the inline table, `key` the key read from it, `item_path`
 /// the dotted path of the table used in diagnostics and `diags` collects
 /// the diagnostics.
-pub fn table_index(
+pub fn index_in_table(
     table: &Table,
     key: &str,
     item_path: &str,
-    diags: &mut Vec<Diag>,
+    diags: &mut Vec<Diagnostic>,
 ) -> Option<usize> {
     match table.get(key) {
         Some(Value::Integer(n)) if *n >= 0 => Some(*n as usize),
         Some(other) => {
-            diags.push(Diag::nowhere(
+            diags.push(Diagnostic::without_line(
                 &join_path(item_path, key),
                 format!("expected integer, found {}", other.type_name()),
             ));
             None
         }
         None => {
-            diags.push(Diag::nowhere(
+            diags.push(Diagnostic::without_line(
                 &join_path(item_path, key),
                 "missing required key",
             ));
             None
         }
     }
+}
+
+/// A non-empty array of integers of at least 1; `None` when not an array
+/// or an element is invalid.
+///
+/// `entry` holds the value, `path` is the dotted key path used in
+/// diagnostics and `diags` collects the diagnostics.
+pub fn positive_index_array(
+    entry: &Entry,
+    path: &str,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<Vec<usize>> {
+    let Value::Array(items) = &entry.value else {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            format!("expected array, found {}", entry.value.type_name()),
+        ));
+        return None;
+    };
+    if items.is_empty() {
+        diags.push(Diagnostic::at(
+            path,
+            entry.line,
+            "expected at least one entry",
+        ));
+        return None;
+    }
+    let mut out = Vec::with_capacity(items.len());
+    let mut ok = true;
+    for (k, item) in items.iter().enumerate() {
+        match item {
+            Value::Integer(n) if *n >= 1 => out.push(*n as usize),
+            Value::Integer(n) => {
+                diags.push(Diagnostic::without_line(
+                    &join_path(path, &k.to_string()),
+                    format!("expected an integer >= 1, found {n}"),
+                ));
+                ok = false;
+            }
+            other => {
+                diags.push(Diagnostic::without_line(
+                    &join_path(path, &k.to_string()),
+                    format!("expected integer, found {}", other.type_name()),
+                ));
+                ok = false;
+            }
+        }
+    }
+    ok.then_some(out)
 }
 
 #[cfg(test)]
@@ -307,7 +326,7 @@ mod tests {
     fn entry_of(text: &str, key: &str) -> Entry {
         parse(text)
             .unwrap()
-            .entry(key)
+            .get_entry(key)
             .cloned()
             .expect("the key is present")
     }
@@ -344,12 +363,18 @@ mod tests {
     /// An even integer of at least the bound is accepted; an odd one is
     /// rejected.
     #[test]
-    fn even_integer() {
+    fn even_integer_at_least() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 4\n", "a");
-        assert_eq!(super::even_integer(&entry, "a", 2, &mut diags), Some(4));
+        assert_eq!(
+            super::even_integer_at_least(&entry, "a", 2, &mut diags),
+            Some(4)
+        );
         let entry = entry_of("a = 3\n", "a");
-        assert_eq!(super::even_integer(&entry, "a", 2, &mut diags), None);
+        assert_eq!(
+            super::even_integer_at_least(&entry, "a", 2, &mut diags),
+            None
+        );
         assert_eq!(diags[0].message, "expected an even integer >= 2, found 3");
     }
 
@@ -369,7 +394,7 @@ mod tests {
 
         let mut diags = Vec::new();
         let entry = entry_of("a = [-1, 2]\n", "a");
-        assert_eq!(integer_vector(&entry, "a", &mut diags), Some(vec![-1, 2]));
+        assert_eq!(integer_array(&entry, "a", &mut diags), Some(vec![-1, 2]));
         assert_eq!(index_array(&entry, "a", &mut diags), None);
         assert_eq!(diags[0].message, "expected an integer >= 0, found -1");
 
@@ -393,17 +418,17 @@ mod tests {
     /// The index of an inline table; a missing key and a float are recorded
     /// under `item_path.key`.
     #[test]
-    fn table_index() {
+    fn index_in_table() {
         let mut diags = Vec::new();
         let root = parse("t = { i = 2 }\n").unwrap();
-        let table = root.entry("t").unwrap().value.as_table().unwrap();
-        assert_eq!(super::table_index(table, "i", "t", &mut diags), Some(2));
-        assert_eq!(super::table_index(table, "j", "t", &mut diags), None);
+        let table = root.get_entry("t").unwrap().value.as_table().unwrap();
+        assert_eq!(super::index_in_table(table, "i", "t", &mut diags), Some(2));
+        assert_eq!(super::index_in_table(table, "j", "t", &mut diags), None);
         assert_eq!(diags[0].path, "t.j");
         assert_eq!(diags[0].message, "missing required key");
         let root = parse("t = { i = 2.5 }\n").unwrap();
-        let table = root.entry("t").unwrap().value.as_table().unwrap();
-        assert_eq!(super::table_index(table, "i", "t", &mut diags), None);
+        let table = root.get_entry("t").unwrap().value.as_table().unwrap();
+        assert_eq!(super::index_in_table(table, "i", "t", &mut diags), None);
         assert_eq!(diags[1].path, "t.i");
         assert_eq!(diags[1].message, "expected integer, found float");
     }
