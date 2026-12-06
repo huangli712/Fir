@@ -6,10 +6,6 @@
 //           real symmetric solver on row-major slices
 //
 
-//!
-//! Jacobi eigensolvers for Hermitian and real symmetric matrices.
-//!
-
 use crate::complex::Complex;
 use crate::linalg::DenseMat;
 
@@ -29,7 +25,7 @@ use crate::linalg::DenseMat;
 /// Panics if `A` is not Hermitian within `1e-12` or the sweep limit is
 /// exceeded (both are programming errors).
 pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
-    let n = a.size();
+    let n = a.dim();
     assert!(
         a.is_hermitian(1e-12),
         "eigh: matrix is not Hermitian within 1e-12"
@@ -213,7 +209,7 @@ fn rotate(a: &mut DenseMat, v: &mut DenseMat, p: usize, q: usize) {
     };
     let c = 1.0 / (1.0 + t * t).sqrt();
     let s = t * c;
-    let n = a.size();
+    let n = a.dim();
 
     // Right rotation A <- A J on columns (p, q):
     //   a[k][p] <- c a[k][p] - s e^{-i phi} a[k][q]
@@ -254,7 +250,7 @@ mod tests {
     /// eigenvalues, and return the result.
     fn check_decomposition(a: &DenseMat, tol: f64) -> (Vec<f64>, DenseMat) {
         let (w, v) = eigh(a);
-        let n = a.size();
+        let n = a.dim();
         // A V = V diag(w) column-wise
         for (j, wj) in w.iter().enumerate().take(n) {
             for i in 0..n {
