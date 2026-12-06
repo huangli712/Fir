@@ -17,7 +17,7 @@ pub fn max_abs(x: &[Complex]) -> f64 {
 
 /// Largest absolute value of the elements of `x`; an empty slice gives
 /// `0.0`. A NaN element is ignored, as in `max_abs`.
-pub fn max_abs_f64(x: &[f64]) -> f64 {
+pub fn max_abs_real(x: &[f64]) -> f64 {
     x.iter().map(|v| v.abs()).fold(0.0, f64::max)
 }
 
@@ -39,8 +39,8 @@ pub fn max_abs_diff(a: &[Complex], b: &[Complex]) -> f64 {
 ///
 /// # Panics
 /// Panics when the lengths of `a` and `b` differ.
-pub fn max_abs_diff_f64(a: &[f64], b: &[f64]) -> f64 {
-    assert_eq!(a.len(), b.len(), "max_abs_diff_f64: length mismatch");
+pub fn max_abs_diff_real(a: &[f64], b: &[f64]) -> f64 {
+    assert_eq!(a.len(), b.len(), "max_abs_diff_real: length mismatch");
     a.iter()
         .zip(b)
         .map(|(x, y)| (*x - *y).abs())
@@ -75,11 +75,11 @@ mod tests {
         assert_eq!(max_abs_diff(&z, &w), 2.0);
         assert_eq!(max_abs_diff(&[], &[]), 0.0);
         let r = [3.0, -5.0, 0.25];
-        assert_eq!(max_abs_f64(&r), 5.0);
-        assert_eq!(max_abs_f64(&[]), 0.0);
-        assert_eq!(max_abs_f64(&[1.0, f64::NAN]), 1.0);
-        assert_eq!(max_abs_diff_f64(&r, &[3.0, -3.0, 2.25]), 2.0);
-        assert_eq!(max_abs_diff_f64(&[], &[]), 0.0);
+        assert_eq!(max_abs_real(&r), 5.0);
+        assert_eq!(max_abs_real(&[]), 0.0);
+        assert_eq!(max_abs_real(&[1.0, f64::NAN]), 1.0);
+        assert_eq!(max_abs_diff_real(&r, &[3.0, -3.0, 2.25]), 2.0);
+        assert_eq!(max_abs_diff_real(&[], &[]), 0.0);
     }
 
     /// `max_abs_diff` rejects vectors of different lengths.

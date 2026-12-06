@@ -30,7 +30,7 @@ mod tests {
     /// Verbatim copy of the RustED test helper
     /// (`src/spectroscopy/xas.rs:421-424`, `src/spectroscopy/rixs.rs:369-372`),
     /// the reference of `trapezoid`.
-    fn rusted_trapezoid(y: &[f64], step: f64) -> f64 {
+    fn trapezoid_reference(y: &[f64], step: f64) -> f64 {
         step * (y.iter().sum::<f64>() - 0.5 * (y[0] + y[y.len() - 1]))
     }
 
@@ -47,13 +47,13 @@ mod tests {
     /// The rule is exact for a linear function and bit-identical to the
     /// RustED helper on sine samples.
     #[test]
-    fn trapezoid_linear_and_rusted_reference() {
+    fn trapezoid_linear_and_reference() {
         let x = linspace(0.0, 1.0, 11);
         assert!((trapezoid(&x, 0.1) - 0.5).abs() < 1e-12);
         let w = linspace(0.0, PI, 1001);
         let step = PI / 1000.0;
         let y: Vec<f64> = w.iter().map(|t| t.sin()).collect();
-        assert_eq!(trapezoid(&y, step), rusted_trapezoid(&y, step));
+        assert_eq!(trapezoid(&y, step), trapezoid_reference(&y, step));
     }
 
     /// Halving the step divides the error of the sine integral by four
