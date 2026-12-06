@@ -11,9 +11,11 @@ use crate::rng::Rng;
 
 use crate::linalg::slice_norm_sqr;
 
-/// A pseudo-random Hermitian `n x n` matrix with entries in
-/// `[-0.5, 0.5)`: the upper triangle is filled with independent draws,
-/// the lower triangle holds their conjugates and the diagonal is real.
+/// A pseudo-random Hermitian `n x n` matrix.
+///
+/// The entries lie in `[-0.5, 0.5)`: the upper triangle is filled with
+/// independent draws, the lower triangle holds their conjugates and the
+/// diagonal is real.
 ///
 /// `n` is the matrix size, `real` selects a real symmetric matrix (no
 /// imaginary part is drawn) and `rng` the generator. For every element
@@ -22,6 +24,7 @@ use crate::linalg::slice_norm_sqr;
 /// are consumed in the complex and `n * (n + 1) / 2` in the real case.
 ///
 /// # Panics
+///
 /// Panics when `n` is zero.
 pub fn random_hermitian(n: usize, real: bool, rng: &mut impl Rng) -> DenseMat {
     let mut a = DenseMat::zeros(n);
@@ -37,9 +40,11 @@ pub fn random_hermitian(n: usize, real: bool, rng: &mut impl Rng) -> DenseMat {
     a
 }
 
-/// A pseudo-random complex vector of unit norm: `dim` elements whose
-/// real and imaginary parts are drawn independently from `[-0.5, 0.5)`,
-/// then all scaled by the reciprocal of the Euclidean norm.
+/// A pseudo-random complex vector of unit norm.
+///
+/// The `dim` elements draw their real and imaginary parts independently
+/// from `[-0.5, 0.5)` and are all scaled by the reciprocal of the Euclidean
+/// norm.
 ///
 /// `dim` is the number of elements and `rng` the generator; the real
 /// part of an element is drawn first, so `2 * dim` values are consumed.
@@ -63,8 +68,8 @@ mod tests {
 
     use crate::linalg::slice_norm_sqr;
 
-    /// Verbatim copy of the RustED `random_unit` with `normalize`
-    /// (`src/linalg/lanczos.rs:469-484`), the reference of `random_unit`.
+    /// Reference unit vector that normalizes with a complex multiplication,
+    /// the comparison target of `random_unit`.
     fn random_unit_reference(dim: usize, rng: &mut Xorshift64) -> Vec<Complex> {
         let mut v: Vec<Complex> = (0..dim)
             .map(|_| Complex::new(rng.next_f64() - 0.5, rng.next_f64() - 0.5))
@@ -76,10 +81,10 @@ mod tests {
         v
     }
 
-    /// The draw order of the RustED `hermitian`: for every element of
-    /// the upper triangle the imaginary part first, then the real part,
-    /// and only the real part on the diagonal; the golden values are
-    /// those of `Xorshift64` seeded with `0x123456789abcdef0`.
+    /// The draw order: for every element of the upper triangle the imaginary
+    /// part first, then the real part, and only the real part on the diagonal;
+    /// the golden values are those of `Xorshift64` seeded with
+    /// `0x123456789abcdef0`.
     #[test]
     fn random_hermitian_golden() {
         let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
@@ -182,8 +187,8 @@ mod tests {
         assert_eq!(rng.next_f64(), 0.19497932028647413);
     }
 
-    /// Equal to the RustED `random_unit` of `lanczos.rs`, and of unit
-    /// norm for several dimensions, seeds and generators.
+    /// Equal to the reference, and of unit norm for several dimensions, seeds
+    /// and generators.
     #[test]
     fn random_unit_unit_norm_and_reference() {
         for seed in [1u64, 2, 3, 0xfeed_beef] {
