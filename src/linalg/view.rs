@@ -71,7 +71,7 @@ impl<'a> MatrixRef<'a> {
 mod tests {
     use super::*;
 
-    use crate::linalg::mat::DenseMat;
+    use crate::linalg::DenseMat;
 
     /// Views share the elements with the matrix they view.
     #[test]
