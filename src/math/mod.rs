@@ -16,7 +16,7 @@ mod nanmax;
 mod quadrature;
 mod trapezoid;
 
-pub use integrator::Rk4;
+pub use integrator::RungeKutta4;
 
 pub use bisect::bisect;
 pub use legendre::legendre;
