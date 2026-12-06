@@ -200,7 +200,7 @@ mod tests {
         }
     }
 
-    /// `Lcg`: the first twelve `random_usize(7)` values (the Feynman
+    /// `Lcg`: the first twelve `random_index(7)` values (the Feynman
     /// helper) for two seeds.
     #[test]
     fn lcg_random_usize_golden() {
@@ -210,7 +210,7 @@ mod tests {
         ];
         for (seed, expected) in table {
             let mut rng = Lcg::new(seed);
-            let got: Vec<usize> = (0..12).map(|_| rng.random_usize(7)).collect();
+            let got: Vec<usize> = (0..12).map(|_| rng.random_index(7)).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
@@ -218,7 +218,7 @@ mod tests {
     /// The nQIST convention: a complex draw of `Lcg` is two `next_f64`
     /// draws, the real part first.
     #[test]
-    fn nqist_lcg_next_is_two_f64_draws() {
+    fn next_f64_matches_the_golden_table() {
         for (seed, expected) in lcg_next_f64_table() {
             let mut rng = Lcg::new(seed);
             let got: Vec<u64> = (0..4)
