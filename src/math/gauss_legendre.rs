@@ -5,10 +5,6 @@
 // Purpose : Legendre recurrence and Gauss-Legendre rules
 //
 
-//!
-//! The Legendre recurrence and Gauss-Legendre rules.
-//!
-
 use std::f64::consts::PI;
 
 /// Legendre polynomial `P_n(x)` and its derivative, by the three-term recurrence.
