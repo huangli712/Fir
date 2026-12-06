@@ -2,13 +2,8 @@
 // Project : Fir (西湖)
 // File    : src/linalg/slice.rs
 // Author  : Li Huang (email: huangli at caep.cn)
-// Purpose : slice-level kernels on complex vectors, and the max-abs
-//           reductions of complex and real slices
+// Purpose : slice-level kernels on complex vectors
 //
-
-//!
-//! Slice-level kernels and max-abs reductions.
-//!
 
 use crate::complex::Complex;
 
@@ -63,46 +58,6 @@ pub fn slice_dotc(x: &[Complex], y: &[Complex]) -> Complex {
 /// `x` is the vector; an empty slice gives `0.0`.
 pub fn slice_normsq(x: &[Complex]) -> f64 {
     x.iter().fold(0.0, |s, &a| s + a.abs_sqr())
-}
-
-/// Largest modulus of the elements of `x`; an empty slice gives `0.0`.
-///
-/// The fold uses `f64::max`, so a NaN element is ignored (contrast
-/// `fir::math::nan_max`, which propagates NaN).
-pub fn max_abs(x: &[Complex]) -> f64 {
-    x.iter().map(|c| c.abs()).fold(0.0, f64::max)
-}
-
-/// Largest modulus of the element-wise differences of `a` and `b`; an
-/// empty slice gives `0.0`. A NaN difference is ignored, as in `max_abs`.
-///
-/// # Panics
-/// Panics when the lengths of `a` and `b` differ.
-pub fn max_abs_diff(a: &[Complex], b: &[Complex]) -> f64 {
-    assert_eq!(a.len(), b.len(), "max_abs_diff: length mismatch");
-    a.iter()
-        .zip(b)
-        .map(|(x, y)| (*x - *y).abs())
-        .fold(0.0, f64::max)
-}
-
-/// Largest absolute value of the elements of `x`; an empty slice gives
-/// `0.0`. A NaN element is ignored, as in `max_abs`.
-pub fn max_abs_f64(x: &[f64]) -> f64 {
-    x.iter().map(|v| v.abs()).fold(0.0, f64::max)
-}
-
-/// Largest absolute value of the element-wise differences of `a` and `b`;
-/// an empty slice gives `0.0`. A NaN difference is ignored, as in `max_abs`.
-///
-/// # Panics
-/// Panics when the lengths of `a` and `b` differ.
-pub fn max_abs_diff_f64(a: &[f64], b: &[f64]) -> f64 {
-    assert_eq!(a.len(), b.len(), "max_abs_diff_f64: length mismatch");
-    a.iter()
-        .zip(b)
-        .map(|(x, y)| (*x - *y).abs())
-        .fold(0.0, f64::max)
 }
 
 #[cfg(test)]
@@ -162,49 +117,11 @@ mod tests {
         assert_eq!(slice_normsq(&[]), 0.0);
     }
 
-    /// The max-abs family on literal slices, a NaN and the empty slice
-    /// included.
-    #[test]
-    fn max_abs_family() {
-        let z = [
-            Complex::new(3.0, 4.0),
-            Complex::new(-1.0, 0.0),
-            Complex::new(0.0, 2.0),
-        ];
-        assert_eq!(max_abs(&z), 5.0);
-        assert_eq!(max_abs(&[]), 0.0);
-        assert_eq!(
-            max_abs(&[Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)]),
-            1.0
-        );
-        assert_eq!(max_abs_diff(&z, &z), 0.0);
-        let w = [
-            Complex::new(3.0, 4.0),
-            Complex::new(1.0, 0.0),
-            Complex::new(0.0, 2.0),
-        ];
-        assert_eq!(max_abs_diff(&z, &w), 2.0);
-        assert_eq!(max_abs_diff(&[], &[]), 0.0);
-        let r = [3.0, -5.0, 0.25];
-        assert_eq!(max_abs_f64(&r), 5.0);
-        assert_eq!(max_abs_f64(&[]), 0.0);
-        assert_eq!(max_abs_f64(&[1.0, f64::NAN]), 1.0);
-        assert_eq!(max_abs_diff_f64(&r, &[3.0, -3.0, 2.25]), 2.0);
-        assert_eq!(max_abs_diff_f64(&[], &[]), 0.0);
-    }
-
     /// `slice_incr_by` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "incr: length mismatch")]
     fn length_mismatch_panics_incr_by() {
         slice_incr_by(&mut [Complex::ZERO], &[Complex::ZERO, Complex::ZERO]);
-    }
-
-    /// `max_abs_diff` rejects vectors of different lengths.
-    #[test]
-    #[should_panic(expected = "max_abs_diff: length mismatch")]
-    fn length_mismatch_panics_max_abs_diff() {
-        let _ = max_abs_diff(&[Complex::ZERO], &[]);
     }
 
     /// `slice_dotc` rejects vectors of different lengths.
