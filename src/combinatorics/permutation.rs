@@ -21,8 +21,8 @@ pub fn permutation_sign(order: &[usize]) -> i32 {
 mod tests {
     use super::*;
 
-    /// nQIST `src/xca_dlr/topology.rs:67-73`: the sign of a pairing,
-    /// verbatim.
+    /// Reference sign of a pairing from the inversions of its flattened
+    /// pairs, the comparison target of `permutation_sign`.
     fn pairing_sign_reference(pairs: &[(usize, usize)]) -> i32 {
         let flat: Vec<usize> = pairs.iter().flat_map(|&(i, j)| [i, j]).collect();
         let inversions = (0..flat.len())
@@ -57,7 +57,7 @@ mod tests {
         assert_eq!(permutation_sign(&[1, 1, 1]), 1);
     }
 
-    /// The same sign as the nQIST pairing sign on flattened pairs.
+    /// The same sign as the pairing reference on flattened pairs.
     #[test]
     fn permutation_sign_matches_the_pairing_sign_reference() {
         for pairs in [[(0, 3), (1, 2)], [(2, 0), (1, 3)], [(0, 1), (2, 3)]] {

@@ -10,6 +10,7 @@
 /// `n` and `k` are the two arguments; the coefficient is 0 when `k > n`.
 ///
 /// # Panics
+///
 /// Panics when the result is not representable as a `usize`.
 pub fn binomial(n: usize, k: usize) -> usize {
     if k > n {

@@ -32,6 +32,7 @@ impl DisjointSets {
     /// `i` is an element.
     ///
     /// # Panics
+    ///
     /// Panics when `i` is not smaller than the number of elements.
     pub fn find(&mut self, mut i: usize) -> usize {
         while self.parent[i] != i {
@@ -42,11 +43,12 @@ impl DisjointSets {
         i
     }
 
-    /// Join the sets of `i` and `j`; whether they were apart.
+    /// Join the sets of `i` and `j`, and return whether they were apart.
     ///
     /// `i` and `j` are elements.
     ///
     /// # Panics
+    ///
     /// Panics when `i` or `j` is not smaller than the number of elements.
     pub fn union(&mut self, i: usize, j: usize) -> bool {
         let (mut a, mut b) = (self.find(i), self.find(j));
@@ -124,7 +126,7 @@ mod tests {
     /// The same partition as a plain labelled array, under random
     /// operations.
     #[test]
-    fn matches_a_labelled_array_oracle() {
+    fn matches_a_labelled_array() {
         let mut rng = SplitMix64::new(2024);
         let mut sets = DisjointSets::new(12);
         let mut label: Vec<usize> = (0..12).collect();

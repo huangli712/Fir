@@ -21,7 +21,7 @@ mod tests {
 
     use crate::combinatorics::lcm;
 
-    /// The table of the task, and `gcd * lcm == a * b`.
+    /// Table values, and `gcd * lcm == a * b`.
     #[test]
     fn gcd_and_lcm_table() {
         assert_eq!(gcd(12, 18), 6);

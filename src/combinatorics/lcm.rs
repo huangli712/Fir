@@ -12,6 +12,7 @@ use crate::combinatorics::gcd;
 /// `a` and `b` are the two integers; the multiple of two zeros is 0.
 ///
 /// # Panics
+///
 /// Panics when the result is not representable as a `usize`.
 pub fn lcm(a: usize, b: usize) -> usize {
     if a == 0 && b == 0 {
