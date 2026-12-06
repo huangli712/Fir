@@ -3,7 +3,7 @@
 // File    : src/linalg/mat.rs
 // Author  : Li Huang (email: huangli at caep.cn)
 // Purpose : the dense complex matrix type: storage, constructors, element
-//           access, products, adjoint and norms
+//           access, products, adjoint, transpose and norms
 //
 
 use crate::complex::Complex;
@@ -180,6 +180,46 @@ impl DenseMat {
             cols,
             data: data.iter().map(|&x| Complex::from(x)).collect(),
         }
+    }
+
+    /// Construct a square matrix with the diagonal `diag` and zeros
+    /// elsewhere.
+    ///
+    /// `diag` holds the diagonal elements in their row order.
+    ///
+    /// # Panics
+    /// Panics when `diag` is empty.
+    pub fn from_diag(diag: &[Complex]) -> DenseMat {
+        assert!(
+            !diag.is_empty(),
+            "DenseMat::from_diag needs at least one element"
+        );
+        let size = diag.len();
+        let mut m = DenseMat::zeros(size);
+        for (k, &z) in diag.iter().enumerate() {
+            m.data[k * (size + 1)] = z;
+        }
+        m
+    }
+
+    /// Construct a square matrix with the real diagonal `diag` and zeros
+    /// elsewhere.
+    ///
+    /// `diag` holds the diagonal elements in their row order.
+    ///
+    /// # Panics
+    /// Panics when `diag` is empty.
+    pub fn from_diag_real(diag: &[f64]) -> DenseMat {
+        assert!(
+            !diag.is_empty(),
+            "DenseMat::from_diag_real needs at least one element"
+        );
+        let size = diag.len();
+        let mut m = DenseMat::zeros(size);
+        for (k, &x) in diag.iter().enumerate() {
+            m.data[k * (size + 1)] = Complex::from(x);
+        }
+        m
     }
 
     /// Number of rows.
@@ -384,6 +424,17 @@ impl DenseMat {
         }
     }
 
+    /// Transpose into a new matrix (`cols x rows`).
+    pub fn transpose(&self) -> DenseMat {
+        let mut out = DenseMat::zeros_shape(self.cols, self.rows);
+        for i in 0..self.rows {
+            for j in 0..self.cols {
+                out.set(j, i, self.get(i, j));
+            }
+        }
+        out
+    }
+
     /// Trace of a square matrix.
     ///
     /// # Panics
@@ -434,6 +485,18 @@ impl DenseMat {
             }
         }
         true
+    }
+
+    /// Make the square matrix Hermitian in place: every element becomes
+    /// `(self + self^dagger) / 2`, so the diagonal is real afterwards.
+    ///
+    /// # Panics
+    /// Panics when the matrix is not square.
+    pub fn hermitize(&mut self) {
+        assert_eq!(self.rows, self.cols, "hermitize on non-square matrix");
+        let adjoint = self.adjoint();
+        self.axpy(1.0, &adjoint);
+        self.scale(0.5);
     }
 
     /// Assert `(i, j)` is inside the matrix.
@@ -673,20 +736,6 @@ mod tests {
         let _ = DenseMat::zeros(2).get(2, 0);
     }
 
-    /// `from_real`, `add_to` and the two views on a literal 2 x 3 case.
-    #[test]
-    fn from_real_add_to_and_view() {
-        let mut m = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
-        assert_eq!((m.nrows(), m.ncols()), (2, 3));
-        m.add_to(0, 2, Complex::new(0.0, 1.0));
-        assert_eq!(m.get(0, 2), Complex::new(3.0, 1.0));
-        assert_eq!(m.as_view().get(1, 0), Complex::from(4.0));
-        let view = MatrixRef::new(3, 2, m.raw());
-        assert_eq!((view.nrows(), view.ncols()), (3, 2));
-        assert_eq!(view.get(1, 0), Complex::new(3.0, 1.0));
-        assert_eq!(view.get(2, 1), Complex::from(6.0));
-    }
-
     /// An access outside the matrix names the method and the shape.
     #[test]
     #[should_panic(expected = "DenseMat::get: (1, 3) is outside a 2x3 matrix")]
@@ -715,5 +764,124 @@ mod tests {
         let mut dst = DenseMat::zeros(2);
         let src = DenseMat::zeros_shape(2, 3);
         axpy_c(&mut dst, Complex::ONE, &src);
+    }
+
+    /// `from_real`, `add_to` and the two views on a literal 2 x 3 case.
+    #[test]
+    fn from_real_add_to_and_view() {
+        let mut m = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!((m.nrows(), m.ncols()), (2, 3));
+        m.add_to(0, 2, Complex::new(0.0, 1.0));
+        assert_eq!(m.get(0, 2), Complex::new(3.0, 1.0));
+        assert_eq!(m.as_view().get(1, 0), Complex::from(4.0));
+        let view = MatrixRef::new(3, 2, m.raw());
+        assert_eq!((view.nrows(), view.ncols()), (3, 2));
+        assert_eq!(view.get(1, 0), Complex::new(3.0, 1.0));
+        assert_eq!(view.get(2, 1), Complex::from(6.0));
+    }
+
+    /// `from_diag` and `from_diag_real` place their entries on the
+    /// diagonal of a square matrix, the other elements being zero.
+    #[test]
+    fn from_diag_builds_diagonal_matrices() {
+        let diag = [
+            Complex::new(1.0, -1.0),
+            Complex::ZERO,
+            Complex::new(2.5, 3.0),
+        ];
+        let d = DenseMat::from_diag(&diag);
+        assert_eq!((d.nrows(), d.ncols()), (3, 3));
+        for (i, &z) in diag.iter().enumerate() {
+            for j in 0..3 {
+                let expected = if i == j { z } else { Complex::ZERO };
+                assert_eq!(d.get(i, j), expected);
+            }
+        }
+        assert_eq!(d.trace(), Complex::new(3.5, 2.0));
+        assert_eq!(DenseMat::from_diag(&[Complex::I]).get(0, 0), Complex::I);
+        let r = DenseMat::from_diag_real(&[4.0, -1.0]);
+        let want = DenseMat::from_rows(&[
+            vec![Complex::from(4.0), Complex::ZERO],
+            vec![Complex::ZERO, Complex::from(-1.0)],
+        ]);
+        assert_eq!(r, want);
+    }
+
+    /// An empty diagonal is rejected.
+    #[test]
+    #[should_panic(expected = "DenseMat::from_diag needs at least one element")]
+    fn from_diag_empty_panics() {
+        let _ = DenseMat::from_diag(&[]);
+    }
+
+    /// An empty real diagonal is rejected.
+    #[test]
+    #[should_panic(expected = "DenseMat::from_diag_real needs at least one element")]
+    fn from_diag_real_empty_panics() {
+        let _ = DenseMat::from_diag_real(&[]);
+    }
+
+    /// `transpose` swaps the indices of a rectangular matrix, restores
+    /// the matrix when applied twice and equals the adjoint on a real
+    /// matrix; the imaginary parts are kept.
+    #[test]
+    fn transpose_swaps_the_indices() {
+        let a = DenseMat::from_rows(&[
+            vec![
+                Complex::new(1.0, 1.0),
+                Complex::new(2.0, 0.0),
+                Complex::new(0.0, -1.0),
+            ],
+            vec![
+                Complex::new(0.0, -1.0),
+                Complex::new(3.0, 2.0),
+                Complex::new(-4.0, 5.0),
+            ],
+        ]);
+        let t = a.transpose();
+        assert_eq!((t.nrows(), t.ncols()), (3, 2));
+        for i in 0..2 {
+            for j in 0..3 {
+                assert_eq!(t.get(j, i), a.get(i, j));
+            }
+        }
+        assert_eq!(t.transpose(), a);
+        assert_eq!(t.get(0, 0), Complex::new(1.0, 1.0));
+        let r = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!(r.transpose(), r.adjoint());
+    }
+
+    /// `hermitize` replaces every element by `(self + self^dagger) / 2`:
+    /// the diagonal becomes real, the lower triangle is the conjugate of
+    /// the upper one, and an already Hermitian matrix is left unchanged.
+    #[test]
+    fn hermitize_averages_with_the_adjoint() {
+        let mut a = DenseMat::from_rows(&[
+            vec![Complex::new(1.0, 7.0), Complex::new(2.0, 1.0)],
+            vec![Complex::new(9.0, 9.0), Complex::new(3.0, -4.0)],
+        ]);
+        a.hermitize();
+        assert_eq!(a.get(0, 0), Complex::new(1.0, 0.0));
+        assert_eq!(a.get(0, 1), Complex::new(5.5, -4.0));
+        assert_eq!(a.get(1, 0), Complex::new(5.5, 4.0));
+        assert_eq!(a.get(1, 1), Complex::new(3.0, 0.0));
+        assert!(a.is_hermitian(0.0));
+        let mut b = DenseMat::from_rows(&[
+            vec![Complex::new(0.1, 0.3), Complex::new(-2.0, 0.5)],
+            vec![Complex::new(-2.0, -0.5), Complex::new(4.0, 0.0)],
+        ]);
+        let before = b.clone();
+        b.hermitize();
+        assert_eq!(b.get(0, 0), Complex::new(0.1, 0.0));
+        assert_eq!(b.get(0, 1), before.get(0, 1));
+        assert_eq!(b.get(1, 0), before.get(1, 0));
+        assert_eq!(b.get(1, 1), before.get(1, 1));
+    }
+
+    /// A non-square matrix is rejected.
+    #[test]
+    #[should_panic(expected = "hermitize on non-square matrix")]
+    fn hermitize_non_square_panics() {
+        DenseMat::zeros_shape(2, 3).hermitize();
     }
 }
