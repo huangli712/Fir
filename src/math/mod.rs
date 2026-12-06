@@ -6,15 +6,15 @@
 //
 
 mod bisect;
+mod integrator;
 mod legendre;
 mod linspace;
 mod maxabs;
 mod minmax;
 mod nanmax;
 mod quadrature;
-mod rk4;
 
-pub use rk4::Rk4;
+pub use integrator::Rk4;
 
 pub use bisect::bisect;
 pub use legendre::legendre;

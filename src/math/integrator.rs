@@ -1,6 +1,6 @@
 //
 // Project : Fir (西湖)
-// File    : src/math/rk4.rs
+// File    : src/math/integrator.rs
 // Author  : Li Huang (email: huangli at caep.cn)
 // Purpose : a buffer-reusing fourth-order Runge-Kutta step
 //
