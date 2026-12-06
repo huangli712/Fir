@@ -40,8 +40,8 @@ pub trait Rng {
     /// # Panics
     ///
     /// Panics when `n` is zero.
-    fn random_usize(&mut self, n: usize) -> usize {
-        assert!(n > 0, "random_usize: n must be positive");
+    fn random_index(&mut self, n: usize) -> usize {
+        assert!(n > 0, "random_index: n must be positive");
         (self.next_u64() >> 33) as usize % n
     }
 
@@ -60,8 +60,7 @@ pub trait Rng {
 mod tests {
     use super::*;
 
-    use crate::rng::Lcg;
-    use crate::rng::SplitMix64;
+    use crate::rng::{Lcg, SplitMix64};
 
     /// The normal stream has zero mean and unit variance.
     #[test]
@@ -133,9 +132,9 @@ mod tests {
 
     /// A zero range is rejected.
     #[test]
-    #[should_panic(expected = "random_usize: n must be positive")]
+    #[should_panic(expected = "random_index: n must be positive")]
     fn random_usize_rejects_zero() {
         let mut rng = Lcg::new(1);
-        let _ = rng.random_usize(0);
+        let _ = rng.random_index(0);
     }
 }
