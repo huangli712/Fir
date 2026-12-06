@@ -36,8 +36,8 @@ mod tests {
 
     use std::cell::Cell;
 
-    /// Feynman `tests/kanamori.rs:538-546`: the bisection loop of
-    /// `half_filling_mu`, verbatim.
+    /// Reference bisection loop written out on its own, the comparison
+    /// target of `bisect`.
     fn loop_reference(
         mut lo: f64,
         mut hi: f64,
@@ -82,7 +82,7 @@ mod tests {
         assert!(mid == 0.5 * (0.0 + 2.0));
     }
 
-    /// Bit for bit the loop of the Feynman `half_filling_mu` bisection.
+    /// Bit for bit the reference loop.
     #[test]
     fn bisect_matches_the_loop_reference() {
         let below = |x: f64| x * x * x - 3.0 < 0.0;
@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(got.to_bits(), want.to_bits());
     }
 
-    /// A bracket inside a range converges to the interior point.
+    /// A root inside the bracket is found.
     #[test]
     fn bisect_bracket_inside_a_range() {
         let root = bisect(2.0, 4.0, |x| x < 3.0, 60);
