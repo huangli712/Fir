@@ -29,7 +29,8 @@
 
 #![forbid(unsafe_code)]
 
-/// Integer combinatorics: binomial coefficients, gcd and lcm, permutation signs, disjoint sets.
+/// Integer combinatorics: binomial coefficients, gcd and lcm, permutation
+/// signs and disjoint sets.
 pub mod combinatorics;
 
 /// Complex-number arithmetic.
@@ -54,7 +55,8 @@ pub mod rng;
 /// Benchmark environment information.
 pub mod sys;
 
-/// Closeness assertions, pseudo-random inputs and temporary-path guards for tests.
+/// Closeness assertions, pseudo-random inputs and temporary-path guards
+/// for tests.
 pub mod testing;
 
 /// A TOML-subset parser with typed accessors.

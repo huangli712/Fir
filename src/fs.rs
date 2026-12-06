@@ -224,7 +224,11 @@ mod tests {
     fn atomic_write_text_writes_utf8() {
         let dir = scratch(line!());
         let path = dir.join("notes.txt");
-        let text = "caf\u{e9} au lait\n\u{3a9} \u{d7} \u{b5} \u{2192} \u{3c9}\nna\u{ef}ve r\u{e9}sum\u{e9}: \u{3b5} = 1e-9\n";
+        let text = concat!(
+            "caf\u{e9} au lait\n",
+            "\u{3a9} \u{d7} \u{b5} \u{2192} \u{3c9}\n",
+            "na\u{ef}ve r\u{e9}sum\u{e9}: \u{3b5} = 1e-9\n",
+        );
         atomic_write_text(&path, text).unwrap();
         assert_eq!(read_to_string(&path).unwrap(), text);
         remove_dir_all(&dir).unwrap();
