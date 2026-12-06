@@ -38,7 +38,7 @@ mod tests {
 
     /// Feynman `tests/kanamori.rs:538-546`: the bisection loop of
     /// `half_filling_mu`, verbatim.
-    fn feynman_loop(
+    fn loop_reference(
         mut lo: f64,
         mut hi: f64,
         mut below: impl FnMut(f64) -> bool,
@@ -84,10 +84,10 @@ mod tests {
 
     /// Bit for bit the loop of the Feynman `half_filling_mu` bisection.
     #[test]
-    fn bisect_matches_the_feynman_loop() {
+    fn bisect_matches_the_loop_reference() {
         let below = |x: f64| x * x * x - 3.0 < 0.0;
         let got = bisect(-10.0, 10.0, below, 60);
-        let want = feynman_loop(-10.0, 10.0, below, 60);
+        let want = loop_reference(-10.0, 10.0, below, 60);
         assert_eq!(got.to_bits(), want.to_bits());
     }
 
