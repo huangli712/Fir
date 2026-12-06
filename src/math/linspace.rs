@@ -8,11 +8,11 @@
 /// `n` equidistant points from `a` to `b`.
 ///
 /// `a` is the first point, `b` the last one and `n` the number of points.
-/// The `n - 1` first points follow `a + (b - a) * i as f64 / (n - 1) as f64`
-/// (the operation order of the KadanoffBaym inline `linspace`) and the last
-/// point is exactly `b`.
+/// The first `n - 1` points follow `a + (b - a) * i as f64 / (n - 1) as f64`
+/// and the last one is exactly `b`; `n = 1` gives `[a]`.
 ///
 /// # Panics
+///
 /// Panics when `n` is zero.
 pub fn linspace(a: f64, b: f64, n: usize) -> Vec<f64> {
     assert!(n >= 1, "linspace: n must be positive");
@@ -32,8 +32,8 @@ mod tests {
 
     use std::f64::consts::TAU;
 
-    /// KadanoffBaym `tests/fourier/integrals.rs:57-61`: the inline `linspace`
-    /// of the integral tests, verbatim.
+    /// Reference linspace applying the formula to every point, the last one
+    /// included.
     fn linspace_reference(a: f64, b: f64, n: usize) -> Vec<f64> {
         (0..n)
             .map(|i| a + (b - a) * i as f64 / (n - 1) as f64)
@@ -69,8 +69,7 @@ mod tests {
         assert_eq!(linspace(4.0, 9.0, 1), vec![4.0]);
     }
 
-    /// Bit for bit the inline formula of KadanoffBaym on all points but the
-    /// last.
+    /// Bit for bit the formula of the reference on all points but the last.
     #[test]
     fn linspace_matches_the_inline_formula() {
         for (a, b, n) in [
