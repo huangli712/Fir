@@ -6,9 +6,11 @@
 //
 
 mod close;
-mod temp;
+mod dir;
+mod file;
 
-pub use temp::{TempDir, TempFile};
+pub use dir::TempDir;
+pub use file::TempFile;
 
 pub use close::{assert_close, assert_close_slices};
 pub use close::{assert_close_complex, assert_close_complex_slices};
