@@ -25,9 +25,11 @@ pub struct MatrixRef<'a> {
 impl<'a> MatrixRef<'a> {
     /// View the row-major slice `data` as a `rows * cols` matrix.
     ///
-    /// `rows` is the number of rows and `cols` the number of columns.
+    /// `rows` is the number of rows, `cols` the number of columns and `data`
+    /// the row-major storage.
     ///
     /// # Panics
+    ///
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
     /// elements.
@@ -55,6 +57,7 @@ impl<'a> MatrixRef<'a> {
     /// `i` is the row index and `j` the column index.
     ///
     /// # Panics
+    ///
     /// Panics when `(i, j)` is outside the matrix.
     pub fn get(&self, i: usize, j: usize) -> Complex {
         assert!(
@@ -73,7 +76,8 @@ mod tests {
 
     use crate::linalg::DenseMat;
 
-    /// Views share the elements with the matrix they view.
+    /// A view reports the shape and the elements of the matrix, and a flat
+    /// view of the storage reads the same elements.
     #[test]
     fn views() {
         let m = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
