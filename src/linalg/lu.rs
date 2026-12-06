@@ -6,10 +6,6 @@
 //           for complex matrices and real row-major slices
 //
 
-//!
-//! LU factorization and triangular solves.
-//!
-
 use crate::complex::Complex;
 use crate::linalg::DenseMat;
 
