@@ -186,6 +186,112 @@ mod tests {
         ((PI * 1e14).trunc() / 1e14, "3.14159265358979", "3.14159"),
     ];
 
+    /// KadanoffBaym `src/io/format.rs:32-49`: `fmt_e17`, verbatim.
+    fn fmt_e17_reference(x: f64) -> String {
+        if !x.is_finite() {
+            // C printf style; Rust's f64 parser accepts these tokens back
+            if x.is_nan() {
+                return "nan".to_string();
+            }
+            return if x < 0.0 {
+                "-inf".to_string()
+            } else {
+                "inf".to_string()
+            };
+        }
+        let s = format!("{:.17e}", x);
+        let (mant, exp) = s.split_once('e').expect("{:e} always contains 'e'");
+        let e: i32 = exp.parse().expect("{:e} exponent is an integer");
+        let esign = if e < 0 { '-' } else { '+' };
+        format!("{mant}e{esign}{:02}", e.abs())
+    }
+
+    /// KadanoffBaym `src/io/format.rs:59-115`: `fmt_g17`, verbatim.
+    fn fmt_g17_reference(x: f64) -> String {
+        if x == 0.0 {
+            return "0".to_string();
+        }
+        if x.is_nan() {
+            return "nan".to_string();
+        }
+        if x.is_infinite() {
+            return if x > 0.0 { "inf" } else { "-inf" }.to_string();
+        }
+        // the decimal exponent from the %.16e form
+        let e = format!("{x:.16e}");
+        let exp: i32 = e
+            .split('e')
+            .nth(1)
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0);
+        if !(-4..17).contains(&exp) {
+            // %e style, trailing zeros of the mantissa stripped
+            let mut mantissa = e.clone();
+            let epos = mantissa.find('e').unwrap();
+            let suffix = mantissa.split_off(epos);
+            if mantissa.contains('.') {
+                while mantissa.ends_with('0') {
+                    mantissa.pop();
+                }
+                if mantissa.ends_with('.') {
+                    mantissa.pop();
+                }
+            }
+            // C prints at least two exponent digits
+            let (_, digits) = suffix.split_once('e').unwrap();
+            let (sign, mag) = if let Some(m) = digits.strip_prefix('-') {
+                ('-', m)
+            } else {
+                ('+', digits.strip_prefix('+').unwrap_or(digits))
+            };
+            if mag.len() < 2 {
+                format!("{mantissa}e{sign}0{mag}")
+            } else {
+                format!("{mantissa}e{sign}{mag}")
+            }
+        } else {
+            // %f style with 16 - exp decimals, trailing zeros stripped
+            let prec = (16 - exp).max(0) as usize;
+            let mut s = format!("{x:.prec$}");
+            if s.contains('.') {
+                while s.ends_with('0') {
+                    s.pop();
+                }
+                if s.ends_with('.') {
+                    s.pop();
+                }
+            }
+            s
+        }
+    }
+
+    /// nQIST `src/io.rs:468-492`: `fmt_g6`, verbatim.
+    fn fmt_g6_reference(x: f64) -> String {
+        if x == 0.0 {
+            return "0".to_string();
+        }
+        if x.is_nan() {
+            return "nan".to_string();
+        }
+        if !x.is_finite() {
+            return if x < 0.0 { "-inf" } else { "inf" }.to_string();
+        }
+        // round to 6 significant digits first: the rounded exponent
+        // decides the branch (e.g. 999999.6 -> "1e+06", like printf %g)
+        let raw = format!("{x:.5e}");
+        let (mant, e) = raw.split_once('e').expect("scientific format");
+        let ev: i32 = e.parse().expect("exponent");
+        if (-4..6).contains(&ev) {
+            let prec = (5 - ev) as usize;
+            let s = format!("{x:.prec$}");
+            s.trim_end_matches('0').trim_end_matches('.').to_string()
+        } else {
+            let mant = mant.trim_end_matches('0').trim_end_matches('.');
+            let (sign, ea) = if ev < 0 { ('-', -ev) } else { ('+', ev) };
+            format!("{mant}e{sign}{ea:02}")
+        }
+    }
+
     /// KadanoffBaym `fmt_e17_printf_scientific`: 17 decimals and the printf
     /// exponent.
     #[test]
@@ -267,15 +373,6 @@ mod tests {
         assert_eq!(fmt_g6(f64::NEG_INFINITY), "-inf");
     }
 
-    /// The general forms against C printf: `%.17g` and `%.6g`.
-    #[test]
-    fn format_table() {
-        for (x, g17, g6) in TABLE {
-            assert_eq!(fmt_g(x, 17), g17, "fmt_g({x}, 17)");
-            assert_eq!(fmt_g(x, 6), g6, "fmt_g({x}, 6)");
-        }
-    }
-
     /// `fmt_e` against C `%.{digits}e`.
     #[test]
     fn fmt_e_table() {
@@ -289,6 +386,15 @@ mod tests {
         assert_eq!(fmt_e(f64::NEG_INFINITY, 17), "-inf");
     }
 
+    /// The general forms against C printf: `%.17g` and `%.6g`.
+    #[test]
+    fn format_table() {
+        for (x, g17, g6) in TABLE {
+            assert_eq!(fmt_g(x, 17), g17, "fmt_g({x}, 17)");
+            assert_eq!(fmt_g(x, 6), g6, "fmt_g({x}, 6)");
+        }
+    }
+
     /// The three wrappers are the general forms at fixed digits.
     #[test]
     fn wrappers_call_the_general_form() {
@@ -299,92 +405,13 @@ mod tests {
         }
     }
 
-    /// KadanoffBaym `src/io/format.rs:32-49`: `fmt_e17`, verbatim.
-    fn kb_fmt_e17(x: f64) -> String {
-        if !x.is_finite() {
-            // C printf style; Rust's f64 parser accepts these tokens back
-            if x.is_nan() {
-                return "nan".to_string();
-            }
-            return if x < 0.0 {
-                "-inf".to_string()
-            } else {
-                "inf".to_string()
-            };
-        }
-        let s = format!("{:.17e}", x);
-        let (mant, exp) = s.split_once('e').expect("{:e} always contains 'e'");
-        let e: i32 = exp.parse().expect("{:e} exponent is an integer");
-        let esign = if e < 0 { '-' } else { '+' };
-        format!("{mant}e{esign}{:02}", e.abs())
-    }
-
-    /// KadanoffBaym `src/io/format.rs:59-115`: `fmt_g17`, verbatim.
-    fn kb_fmt_g17(x: f64) -> String {
-        if x == 0.0 {
-            return "0".to_string();
-        }
-        if x.is_nan() {
-            return "nan".to_string();
-        }
-        if x.is_infinite() {
-            return if x > 0.0 { "inf" } else { "-inf" }.to_string();
-        }
-        // the decimal exponent from the %.16e form
-        let e = format!("{x:.16e}");
-        let exp: i32 = e
-            .split('e')
-            .nth(1)
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0);
-        if !(-4..17).contains(&exp) {
-            // %e style, trailing zeros of the mantissa stripped
-            let mut mantissa = e.clone();
-            let epos = mantissa.find('e').unwrap();
-            let suffix = mantissa.split_off(epos);
-            if mantissa.contains('.') {
-                while mantissa.ends_with('0') {
-                    mantissa.pop();
-                }
-                if mantissa.ends_with('.') {
-                    mantissa.pop();
-                }
-            }
-            // C prints at least two exponent digits
-            let (_, digits) = suffix.split_once('e').unwrap();
-            let (sign, mag) = if let Some(m) = digits.strip_prefix('-') {
-                ('-', m)
-            } else {
-                ('+', digits.strip_prefix('+').unwrap_or(digits))
-            };
-            if mag.len() < 2 {
-                format!("{mantissa}e{sign}0{mag}")
-            } else {
-                format!("{mantissa}e{sign}{mag}")
-            }
-        } else {
-            // %f style with 16 - exp decimals, trailing zeros stripped
-            let prec = (16 - exp).max(0) as usize;
-            let mut s = format!("{x:.prec$}");
-            if s.contains('.') {
-                while s.ends_with('0') {
-                    s.pop();
-                }
-                if s.ends_with('.') {
-                    s.pop();
-                }
-            }
-            s
-        }
-    }
-
     /// Bit-exact with the two KadanoffBaym functions, on the table and on
     /// 20000 random finite values.
     #[test]
-    fn matches_the_kadanoffbaym_oracle() {
+    fn matches_the_17_digit_reference() {
         for (x, _, _) in TABLE {
-            assert_eq!(fmt_e(x, 17), kb_fmt_e17(x), "fmt_e({x}, 17)");
-            assert_eq!(fmt_g(x, 17), kb_fmt_g17(x), "fmt_g({x}, 17)");
+            assert_eq!(fmt_e(x, 17), fmt_e17_reference(x), "fmt_e({x}, 17)");
+            assert_eq!(fmt_g(x, 17), fmt_g17_reference(x), "fmt_g({x}, 17)");
         }
         let mut rng = SplitMix64::new(0x9e3779b97f4a7c15);
         let mut checked = 0;
@@ -393,36 +420,9 @@ mod tests {
             if !x.is_finite() {
                 continue;
             }
-            assert_eq!(fmt_e(x, 17), kb_fmt_e17(x), "fmt_e({x}, 17)");
-            assert_eq!(fmt_g(x, 17), kb_fmt_g17(x), "fmt_g({x}, 17)");
+            assert_eq!(fmt_e(x, 17), fmt_e17_reference(x), "fmt_e({x}, 17)");
+            assert_eq!(fmt_g(x, 17), fmt_g17_reference(x), "fmt_g({x}, 17)");
             checked += 1;
-        }
-    }
-
-    /// nQIST `src/io.rs:468-492`: `fmt_g6`, verbatim.
-    fn nqist_fmt_g6(x: f64) -> String {
-        if x == 0.0 {
-            return "0".to_string();
-        }
-        if x.is_nan() {
-            return "nan".to_string();
-        }
-        if !x.is_finite() {
-            return if x < 0.0 { "-inf" } else { "inf" }.to_string();
-        }
-        // round to 6 significant digits first: the rounded exponent
-        // decides the branch (e.g. 999999.6 -> "1e+06", like printf %g)
-        let raw = format!("{x:.5e}");
-        let (mant, e) = raw.split_once('e').expect("scientific format");
-        let ev: i32 = e.parse().expect("exponent");
-        if (-4..6).contains(&ev) {
-            let prec = (5 - ev) as usize;
-            let s = format!("{x:.prec$}");
-            s.trim_end_matches('0').trim_end_matches('.').to_string()
-        } else {
-            let mant = mant.trim_end_matches('0').trim_end_matches('.');
-            let (sign, ea) = if ev < 0 { ('-', -ev) } else { ('+', ev) };
-            format!("{mant}e{sign}{ea:02}")
         }
     }
 
@@ -430,7 +430,7 @@ mod tests {
     /// `%.5e` exponent is 5 the fixed form has no decimals, and the nQIST
     /// function strips the trailing zeros of the integer part.
     #[test]
-    fn matches_the_nqist_oracle_outside_the_defect() {
+    fn matches_the_6_digit_reference_outside_the_defect() {
         for (x, _, g6) in TABLE {
             if !x.is_finite() {
                 continue;
@@ -448,7 +448,7 @@ mod tests {
             let want = if exponent_is_five {
                 format!("{x:.0}")
             } else {
-                nqist_fmt_g6(x)
+                fmt_g6_reference(x)
             };
             assert_eq!(fmt_g(x, 6), want, "fmt_g({x}, 6)");
             checked += 1;
