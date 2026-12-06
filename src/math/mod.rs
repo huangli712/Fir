@@ -10,6 +10,7 @@ mod legendre;
 mod linspace;
 mod maxabs;
 mod minmax;
+mod nanmax;
 mod quadrature;
 mod rk4;
 
@@ -19,5 +20,6 @@ pub use bisect::bisect;
 pub use legendre::legendre;
 pub use linspace::linspace;
 pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_f64, max_abs_f64};
-pub use minmax::{argmax, argmin, nan_max};
+pub use minmax::{argmax, argmin};
+pub use nanmax::nan_max;
 pub use quadrature::gauss_legendre;
