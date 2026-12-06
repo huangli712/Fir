@@ -19,6 +19,7 @@ use std::process::id;
 struct RemoveOnDrop(PathBuf);
 
 impl Drop for RemoveOnDrop {
+    /// Removes the file; a failing removal is ignored.
     fn drop(&mut self) {
         let _ = remove_file(&self.0);
     }
@@ -44,8 +45,10 @@ fn parent_dir(path: &Path) -> PathBuf {
 /// power loss is not promised.
 ///
 /// # Errors
+///
 /// Returns an error when the directory of `path` does not exist, when
-/// `path` has no file name, or when writing or renaming fails.
+/// `path` has no file name, when no free temporary name is found within
+/// 100 attempts, or when writing or renaming fails.
 pub fn atomic_write<F>(path: &Path, f: F) -> Result<(), Error>
 where
     F: FnOnce(&mut dyn Write) -> Result<(), Error>,
@@ -107,6 +110,7 @@ where
 /// `path` is the target file and `text` its new content.
 ///
 /// # Errors
+///
 /// Returns the errors of [`atomic_write`].
 pub fn atomic_write_text(path: &Path, text: &str) -> Result<(), Error> {
     atomic_write(path, |w| w.write_all(text.as_bytes()))
@@ -153,7 +157,8 @@ mod tests {
         remove_dir_all(&dir).unwrap();
     }
 
-    /// A bare file name puts the temporary file into the current directory.
+    /// The directory of a bare file name is the current directory, the one
+    /// of a path its parent.
     #[test]
     fn bare_file_name_resolves_to_the_current_directory() {
         assert_eq!(parent_dir(Path::new("out.txt")), Path::new("."));
