@@ -9,7 +9,7 @@
 use crate::complex::Complex;
 use crate::linalg::MatrixRef;
 
-/// Adjoint switch for matrix multiplications.
+/// Tells an operation to use a matrix as it is or adjointed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Adjoint {
     /// Use the matrix as it is.
@@ -20,7 +20,7 @@ pub enum Adjoint {
 }
 
 /// Small dense complex matrix, row-major `Vec<Complex>`. Rectangular shapes
-/// are supported; orbital blocks are square (`dim()` asserts this).
+/// are supported; `dim()` asserts a square matrix.
 #[derive(Clone, PartialEq, Debug)]
 pub struct DenseMat {
     /// Number of rows.
@@ -34,13 +34,13 @@ pub struct DenseMat {
 }
 
 impl DenseMat {
-    /// Raw row-major element slice.
+    /// The elements as a row-major slice.
     #[inline]
     pub fn as_slice(&self) -> &[Complex] {
         &self.data
     }
 
-    /// Mutable raw row-major element slice.
+    /// The elements as a mutable row-major slice.
     #[inline]
     pub fn as_slice_mut(&mut self) -> &mut [Complex] {
         &mut self.data
@@ -56,7 +56,8 @@ impl DenseMat {
     /// `size` is the matrix size (rows = columns).
     ///
     /// # Panics
-    /// Panics when `size` is zero.
+    ///
+    /// Panics when `size` is zero or when `size * size` overflows `usize`.
     pub fn zeros(size: usize) -> DenseMat {
         DenseMat::zeros_shape(size, size)
     }
@@ -66,6 +67,7 @@ impl DenseMat {
     /// `rows` is the number of rows and `cols` the number of columns.
     ///
     /// # Panics
+    ///
     /// Panics when `rows` or `cols` is zero, or when `rows * cols`
     /// overflows `usize`.
     pub fn zeros_shape(rows: usize, cols: usize) -> DenseMat {
@@ -82,7 +84,10 @@ impl DenseMat {
 
     /// Identity matrix of the given size.
     ///
+    /// `size` is the matrix size (rows = columns).
+    ///
     /// # Panics
+    ///
     /// Panics when `size` is zero.
     pub fn identity(size: usize) -> DenseMat {
         let mut m = DenseMat::zeros(size);
@@ -99,6 +104,7 @@ impl DenseMat {
     /// `data` holds the row-major elements.
     ///
     /// # Panics
+    ///
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
     /// elements.
@@ -118,6 +124,7 @@ impl DenseMat {
     /// `data` holds the row-major elements.
     ///
     /// # Panics
+    ///
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
     /// elements.
@@ -136,9 +143,11 @@ impl DenseMat {
 
     /// Construct from rows (all rows share the same length).
     ///
-    /// `rows` holds the rows of the matrix; every row shares the length of the first one.
+    /// `rows` holds the rows of the matrix; every row must have the length
+    /// of the first one.
     ///
     /// # Panics
+    ///
     /// Panics when there is no row or no column, when a row has another
     /// length than the first one, or when the shape does not fit in a
     /// `usize`.
@@ -166,6 +175,7 @@ impl DenseMat {
     /// `data` holds the row-major elements.
     ///
     /// # Panics
+    ///
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
     /// elements.
@@ -188,6 +198,7 @@ impl DenseMat {
     /// `diag` holds the diagonal elements in their row order.
     ///
     /// # Panics
+    ///
     /// Panics when `diag` is empty.
     pub fn from_diag(diag: &[Complex]) -> DenseMat {
         assert!(
@@ -208,6 +219,7 @@ impl DenseMat {
     /// `diag` holds the diagonal elements in their row order.
     ///
     /// # Panics
+    ///
     /// Panics when `diag` is empty.
     pub fn from_diag_real(diag: &[f64]) -> DenseMat {
         assert!(
@@ -237,6 +249,7 @@ impl DenseMat {
     /// Dimension of a square matrix (asserts squareness).
     ///
     /// # Panics
+    ///
     /// Panics when the matrix is not square.
     #[inline]
     pub fn dim(&self) -> usize {
@@ -261,6 +274,7 @@ impl DenseMat {
     /// `i` is the row index and `j` the column index.
     ///
     /// # Panics
+    ///
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
     pub fn get(&self, i: usize, j: usize) -> Complex {
@@ -273,6 +287,7 @@ impl DenseMat {
     /// `i` is the row index and `j` the column index.
     ///
     /// # Panics
+    ///
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
     pub fn get_mut(&mut self, i: usize, j: usize) -> &mut Complex {
@@ -287,6 +302,7 @@ impl DenseMat {
     /// `v` is the new element value.
     ///
     /// # Panics
+    ///
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
     pub fn set(&mut self, i: usize, j: usize, v: Complex) {
@@ -301,6 +317,7 @@ impl DenseMat {
     /// `z` is the value added to the element.
     ///
     /// # Panics
+    ///
     /// Panics when `(i, j)` is outside the matrix.
     #[inline]
     pub fn add_to(&mut self, i: usize, j: usize, z: Complex) {
@@ -310,7 +327,10 @@ impl DenseMat {
 
     /// Borrow row `i` as a slice.
     ///
+    /// `i` is the row index.
+    ///
     /// # Panics
+    ///
     /// Panics when `i` is outside the matrix.
     #[inline]
     pub fn row(&self, i: usize) -> &[Complex] {
@@ -320,7 +340,10 @@ impl DenseMat {
 
     /// Overwrite all elements from `src` (shapes must match).
     ///
+    /// `src` is the matrix copied from.
+    ///
     /// # Panics
+    ///
     /// Panics when the shapes differ.
     pub fn set_from(&mut self, src: &DenseMat) {
         assert_eq!(
@@ -337,6 +360,8 @@ impl DenseMat {
     }
 
     /// Scale all elements by `w` (in place).
+    ///
+    /// `w` is the complex factor.
     pub fn scale_mut(&mut self, w: Complex) {
         for z in self.data.iter_mut() {
             *z = w * *z;
@@ -346,7 +371,10 @@ impl DenseMat {
     /// Overwrite the elements from a flat row-major slice of the same
     /// length (no shape check).
     ///
+    /// `src` holds the new elements.
+    ///
     /// # Panics
+    ///
     /// Panics when `src` has another length than the matrix.
     pub fn copy_flat(&mut self, src: &[Complex]) {
         self.data.copy_from_slice(src);
@@ -367,6 +395,7 @@ impl DenseMat {
     /// `other` is the right factor.
     ///
     /// # Panics
+    ///
     /// Panics when the shapes do not match.
     pub fn mat_mul(&self, other: &DenseMat) -> DenseMat {
         assert_eq!(self.cols, other.rows, "DenseMat::mat_mul shape mismatch");
@@ -409,7 +438,10 @@ impl DenseMat {
     /// In-place conjugate transpose into an existing matrix of the
     /// transposed shape.
     ///
+    /// `out` is the destination, of the transposed shape.
+    ///
     /// # Panics
+    ///
     /// Panics when `out` does not have the transposed shape.
     pub fn adjoint_into(&self, out: &mut DenseMat) {
         assert_eq!(
@@ -424,7 +456,7 @@ impl DenseMat {
         }
     }
 
-    /// Transpose into a new matrix (`cols x rows`).
+    /// Transpose into a new matrix (`cols x rows`), without conjugation.
     pub fn transpose(&self) -> DenseMat {
         let mut out = DenseMat::zeros_shape(self.cols, self.rows);
         for i in 0..self.rows {
@@ -438,6 +470,7 @@ impl DenseMat {
     /// Trace of a square matrix.
     ///
     /// # Panics
+    ///
     /// Panics when the matrix is not square.
     pub fn trace(&self) -> Complex {
         assert_eq!(self.rows, self.cols, "trace on non-square matrix");
@@ -458,6 +491,7 @@ impl DenseMat {
     /// `alpha` is the real factor and `other` the matrix added.
     ///
     /// # Panics
+    ///
     /// Panics when the shapes differ.
     pub fn axpy(&mut self, alpha: f64, other: &DenseMat) {
         assert_eq!(
@@ -473,7 +507,10 @@ impl DenseMat {
     /// Whether the square matrix is Hermitian within `tol`; the diagonal
     /// entries are not compared with their conjugates.
     ///
+    /// `tol` is the absolute tolerance of every compared pair.
+    ///
     /// # Panics
+    ///
     /// Panics when the matrix is not square.
     pub fn is_hermitian(&self, tol: f64) -> bool {
         assert_eq!(self.rows, self.cols, "is_hermitian on non-square matrix");
@@ -491,6 +528,7 @@ impl DenseMat {
     /// `(self + self^dagger) / 2`, so the diagonal is real afterwards.
     ///
     /// # Panics
+    ///
     /// Panics when the matrix is not square.
     pub fn hermitize(&mut self) {
         assert_eq!(self.rows, self.cols, "hermitize on non-square matrix");
@@ -500,6 +538,9 @@ impl DenseMat {
     }
 
     /// Assert `(i, j)` is inside the matrix.
+    ///
+    /// `i` and `j` are the indices checked and `what` the method named in
+    /// the message.
     fn check(&self, i: usize, j: usize, what: &str) {
         assert!(
             i < self.rows && j < self.cols,
@@ -511,6 +552,8 @@ impl DenseMat {
 }
 
 /// Return `w * m` for a complex scalar `w` (leaves `m` unchanged).
+///
+/// `m` is the matrix and `w` the complex factor.
 pub fn scale_c(m: &DenseMat, w: Complex) -> DenseMat {
     DenseMat::from_vec(
         m.nrows(),
@@ -521,7 +564,11 @@ pub fn scale_c(m: &DenseMat, w: Complex) -> DenseMat {
 
 /// `dst += w * src` for a complex scalar `w`.
 ///
+/// `dst` is the destination, `w` the complex factor and `src` the matrix
+/// added.
+///
 /// # Panics
+///
 /// Panics when the shapes of `dst` and `src` differ.
 pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
     assert!(
@@ -535,9 +582,11 @@ pub fn axpy_c(dst: &mut DenseMat, w: Complex, src: &DenseMat) {
 
 /// `dst += w * src` from a flat row-major slice of the same length.
 ///
-/// `w` is the complex factor and `src` the elements added.
+/// `dst` is the destination, `w` the complex factor and `src` the
+/// elements added.
 ///
 /// # Panics
+///
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn axpy_c_flat(dst: &mut DenseMat, w: Complex, src: &[Complex]) {
     assert!(dst.len() == src.len(), "axpy_c_flat: length mismatch");
@@ -549,6 +598,7 @@ pub fn axpy_c_flat(dst: &mut DenseMat, w: Complex, src: &[Complex]) {
 /// Number of elements a `rows * cols` matrix holds.
 ///
 /// # Panics
+///
 /// Panics when `rows` or `cols` is zero, or when the product overflows
 /// `usize`.
 pub(super) fn elements(rows: usize, cols: usize) -> usize {
@@ -851,9 +901,10 @@ mod tests {
         assert_eq!(r.transpose(), r.adjoint());
     }
 
-    /// `hermitize` replaces every element by `(self + self^dagger) / 2`:
-    /// the diagonal becomes real, the lower triangle is the conjugate of
-    /// the upper one, and an already Hermitian matrix is left unchanged.
+    /// `hermitize` replaces every element by `(self + self^dagger) / 2`: the
+    /// diagonal becomes real and the lower triangle the conjugate of the
+    /// upper one; off-diagonal elements that already form conjugate pairs
+    /// keep their values.
     #[test]
     fn hermitize_averages_with_the_adjoint() {
         let mut a = DenseMat::from_rows(&[

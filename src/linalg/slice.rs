@@ -9,7 +9,10 @@ use crate::complex::Complex;
 
 /// `dst += src` element-wise.
 ///
+/// `dst` is the destination and `src` the vector added.
+///
 /// # Panics
+///
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn slice_incr_by(dst: &mut [Complex], src: &[Complex]) {
     assert_eq!(dst.len(), src.len(), "incr: length mismatch");
@@ -20,9 +23,11 @@ pub fn slice_incr_by(dst: &mut [Complex], src: &[Complex]) {
 
 /// `dst += alpha * src` element-wise.
 ///
-/// `alpha` is the complex factor.
+/// `dst` is the destination, `src` the vector added and `alpha` the
+/// complex factor.
 ///
 /// # Panics
+///
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn slice_incr_scaled(dst: &mut [Complex], src: &[Complex], alpha: Complex) {
     assert_eq!(dst.len(), src.len(), "incr: length mismatch");
@@ -45,6 +50,7 @@ pub fn slice_scale(dst: &mut [Complex], a: Complex) {
 /// `x` and `y` are the two vectors; an empty slice gives `Complex::ZERO`.
 ///
 /// # Panics
+///
 /// Panics when the lengths of `x` and `y` differ.
 pub fn slice_dotc(x: &[Complex], y: &[Complex]) -> Complex {
     assert_eq!(x.len(), y.len(), "slice_dotc: length mismatch");
@@ -66,24 +72,24 @@ mod tests {
 
     use crate::rng::{Lcg, Rng};
 
-    /// Verbatim copy of the nQIST `dotc` (`src/xca_dlr/grid.rs:217-221`,
-    /// `impl Scalar for Complex`), the reference of `slice_dotc`.
+    /// Reference inner product written as a fold over the zipped vectors,
+    /// the comparison target of `slice_dotc`.
     fn dotc_reference(x: &[Complex], y: &[Complex]) -> Complex {
         x.iter()
             .zip(y)
             .fold(Complex::ZERO, |s, (&a, &b)| s + a.conj() * b)
     }
 
-    /// Verbatim copy of the nQIST `normsq` (`src/xca_dlr/grid.rs:222-224`),
-    /// the reference of `slice_norm_sqr`.
-    fn normsq_reference(x: &[Complex]) -> f64 {
+    /// Reference squared norm written as a fold, the comparison target of
+    /// `slice_norm_sqr`.
+    fn norm_sqr_reference(x: &[Complex]) -> f64 {
         x.iter().fold(0.0, |s, &a| s + a.abs_sqr())
     }
 
     /// The kernels on literal vectors, against hand-computed results; empty
     /// slices are a no-op.
     #[test]
-    fn incr_and_smul() {
+    fn kernels_on_literal_vectors() {
         let u = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
         let v = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
         let mut d = u;
@@ -119,7 +125,7 @@ mod tests {
     /// The inner product and the squared norm on literal vectors, the empty
     /// slice included.
     #[test]
-    fn dotc_and_normsq() {
+    fn dotc_and_norm_sqr() {
         let x = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
         let y = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
         // conj(x0) y0 = (1 - i)(0.5 - i) = -0.5 - 1.5i
@@ -131,15 +137,15 @@ mod tests {
         assert_eq!(slice_norm_sqr(&[]), 0.0);
     }
 
-    /// `slice_dotc` and `slice_norm_sqr` are bit for bit the nQIST bodies on
+    /// `slice_dotc` and `slice_norm_sqr` are bit for bit the references on
     /// 500 pseudo-random values.
     #[test]
-    fn dotc_and_normsq_match_the_reference() {
+    fn dotc_and_norm_sqr_match_the_reference() {
         let mut rng = Lcg::new(3);
         let x: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
         let y: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
         assert_eq!(slice_dotc(&x, &y), dotc_reference(&x, &y));
-        assert_eq!(slice_norm_sqr(&x), normsq_reference(&x));
-        assert_eq!(slice_norm_sqr(&y), normsq_reference(&y));
+        assert_eq!(slice_norm_sqr(&x), norm_sqr_reference(&x));
+        assert_eq!(slice_norm_sqr(&y), norm_sqr_reference(&y));
     }
 }
