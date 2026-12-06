@@ -76,7 +76,7 @@ mod tests {
 
     use std::fs::{read_to_string, write};
 
-    use crate::testing::dir::TempDir;
+    use crate::testing::TempDir;
 
     /// `adopt` removes a file the caller created.
     #[test]
