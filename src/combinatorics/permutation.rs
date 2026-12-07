@@ -9,7 +9,7 @@
 ///
 /// `order` is the sequence. The sign is `1` when the number of pairs `a < b`
 /// with `order[a] > order[b]` is even and `-1` otherwise; the sequence
-/// needs not be a permutation, and the empty sequence has the sign 1.
+/// need not be a permutation, and the empty sequence has the sign 1.
 pub fn permutation_sign(order: &[usize]) -> i32 {
     let inversions = (0..order.len())
         .flat_map(|a| (a + 1..order.len()).map(move |b| usize::from(order[a] > order[b])))
