@@ -123,10 +123,10 @@ mod tests {
         assert!(!sets.is_empty());
     }
 
-    /// The same partition as a plain labelled array, under random
+    /// The same partition as a plain labeled array, under random
     /// operations.
     #[test]
-    fn matches_a_labelled_array() {
+    fn matches_a_labeled_array() {
         let mut rng = SplitMix64::new(2024);
         let mut sets = DisjointSets::new(12);
         let mut label: Vec<usize> = (0..12).collect();
