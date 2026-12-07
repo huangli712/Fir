@@ -185,7 +185,7 @@ mod tests {
         ]
     }
 
-    /// Reference square root in the cancelling textbook form
+    /// Reference square root in the canceling textbook form
     /// `sqrt((r + re) / 2) + i sign(im) sqrt((r - re) / 2)` with `r = |z|`, the
     /// comparison target of the tests below.
     fn csqrt_reference(z: Complex) -> Complex {
@@ -278,7 +278,7 @@ mod tests {
     }
 
     /// For a negative real part and a tiny imaginary part the root keeps its
-    /// small real part, which the cancelling form of the reference loses.
+    /// small real part, which the canceling form of the reference loses.
     #[test]
     fn sqrt_beats_the_naive_form() {
         let z = Complex::new(-1.0, 1e-12);
