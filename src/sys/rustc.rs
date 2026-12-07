@@ -7,12 +7,17 @@
 
 use std::process::Command;
 
-/// The version line of the `rustc` on the path, or `unknown` on failure.
+/// The version line of the `rustc` on the path, or `unknown` when the
+/// command fails or prints nothing.
 pub fn rustc_version() -> String {
-    Command::new("rustc")
+    let version = Command::new("rustc")
         .arg("--version")
         .output()
-        .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_else(|| "unknown".to_string())
+        .unwrap_or_default();
+    if version.is_empty() {
+        "unknown".to_string()
+    } else {
+        version
+    }
 }
