@@ -7,11 +7,11 @@
 
 use std::f64::consts::PI;
 
-/// The Lorentzian of half width `gamma` centred at `x0`, evaluated at
+/// The Lorentzian of half width `gamma` centered at `x0`, evaluated at
 /// `x`: `gamma / (PI * ((x - x0)^2 + gamma^2))`, which integrates to one
 /// over the real axis.
 ///
-/// `x` is the evaluation point, `x0` the centre and `gamma` the half
+/// `x` is the evaluation point, `x0` the center and `gamma` the half
 /// width at half maximum.
 pub fn lorentzian(x: f64, x0: f64, gamma: f64) -> f64 {
     gamma / (PI * ((x - x0) * (x - x0) + gamma * gamma))
