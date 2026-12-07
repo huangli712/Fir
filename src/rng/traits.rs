@@ -28,10 +28,11 @@ pub trait Rng {
         (-2.0 * u1.ln()).sqrt() * (2.0 * PI * u2).cos()
     }
 
-    /// Uniform index in `0..n`: the top 31 bits of the next `u64`, taken
+    /// Index in `0..n` drawn from the top 31 bits of the next `u64`, taken
     /// modulo `n`. The distribution is exact when `n` divides `2^31`;
     /// otherwise the lower residues are slightly more likely (the modulo
-    /// bias).
+    /// bias). An index of `2^31` or above never occurs, so `n` must stay
+    /// below `2^31`.
     ///
     /// `n` is the number of the admissible values.
     ///
