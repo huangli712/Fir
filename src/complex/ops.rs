@@ -234,19 +234,18 @@ impl Mul<Complex> for f64 {
     }
 }
 
-/// Assert two complex numbers are close within `tol` (absolute).
-#[cfg(test)]
-fn assert_close(actual: Complex, expected: Complex, tol: f64, what: &str) {
-    let d = (actual - expected).abs();
-    assert!(
-        d <= tol,
-        "{what}: got {actual}, expected {expected}, |diff| = {d} > {tol}"
-    );
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Assert two complex numbers are close within `tol` (absolute).
+    fn assert_close(actual: Complex, expected: Complex, tol: f64, what: &str) {
+        let d = (actual - expected).abs();
+        assert!(
+            d <= tol,
+            "{what}: got {actual}, expected {expected}, |diff| = {d} > {tol}"
+        );
+    }
 
     /// The four operators, negation, and a divide-multiply round trip.
     #[test]
