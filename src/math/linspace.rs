@@ -69,6 +69,13 @@ mod tests {
         assert_eq!(linspace(4.0, 9.0, 1), vec![4.0]);
     }
 
+    /// A rule without points is rejected.
+    #[test]
+    #[should_panic(expected = "linspace: n must be positive")]
+    fn linspace_zero_points_panics() {
+        linspace(0.0, 1.0, 0);
+    }
+
     /// Bit for bit the formula of the reference on all points but the last.
     #[test]
     fn linspace_matches_the_inline_formula() {
@@ -85,12 +92,5 @@ mod tests {
                 assert_eq!(x[i].to_bits(), want[i].to_bits(), "({a}, {b}, {n})[{i}]");
             }
         }
-    }
-
-    /// A rule without points is rejected.
-    #[test]
-    #[should_panic(expected = "linspace: n must be positive")]
-    fn linspace_zero_points_panics() {
-        linspace(0.0, 1.0, 0);
     }
 }
