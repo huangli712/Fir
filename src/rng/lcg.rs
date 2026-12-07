@@ -198,16 +198,16 @@ mod tests {
         }
     }
 
-    /// `Lcg`: the first twelve `random_index(7)` values for two seeds.
+    /// `Lcg`: the first twelve `rand_index(7)` values for two seeds.
     #[test]
-    fn lcg_random_index_golden() {
+    fn lcg_rand_index_golden() {
         let table: [(u64, [usize; 12]); 2] = [
             (0x5, [0, 4, 4, 1, 5, 5, 3, 5, 5, 2, 1, 4]),
             (0x2a, [1, 2, 0, 2, 0, 5, 5, 6, 3, 6, 6, 2]),
         ];
         for (seed, expected) in table {
             let mut rng = Lcg::new(seed);
-            let got: Vec<usize> = (0..12).map(|_| rng.random_index(7)).collect();
+            let got: Vec<usize> = (0..12).map(|_| rng.rand_index(7)).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }
