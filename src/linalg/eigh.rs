@@ -15,25 +15,27 @@ use crate::linalg::DenseMat;
 ///
 /// Complex cyclic Jacobi with true unitary two-point rotations (the
 /// rotation carries the phase of `a[p][q]`). Convergence is measured with
-/// the off-diagonal Frobenius norm relative to the full norm. The Hermitian
-/// check compares the strict upper triangle with its conjugates only; the
-/// diagonal entries are not compared with their conjugates.
+/// the off-diagonal Frobenius norm relative to the full norm.
 ///
 /// `a` is the Hermitian matrix to decompose.
 ///
 /// # Panics
 ///
-/// Panics when `a` is not square, if `a` is not Hermitian within `1e-12`,
-/// or when the sweep limit is exceeded (all are programming errors).
+/// Panics when `a` is not square, when `a` is not Hermitian within `1e-12`
+/// (every pair of the strict upper triangle against its conjugate, and the
+/// imaginary part of every diagonal entry), when the Frobenius norm of `a`
+/// is not finite, or when the sweep limit is exceeded (all are programming
+/// errors).
 pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
     let n = a.dim();
     assert!(
-        a.is_hermitian(1e-12),
+        a.is_hermitian(1e-12) && (0..n).all(|i| a.get(i, i).im.abs() <= 1e-12),
         "eigh: matrix is not Hermitian within 1e-12"
     );
     let mut work = a.clone();
     let mut v = DenseMat::identity(n);
     let norm = a.fro_norm();
+    assert!(norm.is_finite(), "eigh: the matrix norm is not finite");
     if norm == 0.0 {
         return (vec![0.0; n], v);
     }
@@ -208,7 +210,8 @@ fn rotate(a: &mut DenseMat, v: &mut DenseMat, p: usize, q: usize) {
     }
     let app = a.get(p, p).re;
     let aqq = a.get(q, q).re;
-    let phase = Complex::from_polar(1.0, apq.arg()); // e^{i phi}, a[p][q] = r * phase
+    // e^{i phi}, a[p][q] = r * phase
+    let phase = Complex::from_polar(1.0, apq.arg());
     let tau = (aqq - app) / (2.0 * r);
     let t = if tau >= 0.0 {
         1.0 / (tau + (1.0 + tau * tau).sqrt())
@@ -435,6 +438,46 @@ mod tests {
         let mut a = DenseMat::zeros(2);
         a.set(0, 1, Complex::new(1.0, 0.0));
         a.set(1, 0, Complex::new(2.0, 0.0));
+        let _ = eigh(&a);
+    }
+
+    /// A complex diagonal entry makes the matrix non-Hermitian: the
+    /// eigenvalues of `[[i, 1], [1, i]]` are `-1 + i` and `1 + i`.
+    #[test]
+    #[should_panic(expected = "not Hermitian")]
+    fn rejects_complex_diagonal() {
+        let mut a = DenseMat::zeros(2);
+        a.set(0, 0, Complex::new(0.0, 1.0));
+        a.set(1, 1, Complex::new(0.0, 1.0));
+        a.set(0, 1, Complex::ONE);
+        a.set(1, 0, Complex::ONE);
+        let _ = eigh(&a);
+    }
+
+    /// A matrix whose norm overflows is rejected.
+    #[test]
+    #[should_panic(expected = "eigh: the matrix norm is not finite")]
+    fn non_finite_norm_panics() {
+        let _ = eigh(&DenseMat::from_diag(&[Complex::new(1e200, 0.0)]));
+    }
+
+    /// An infinite entry is rejected.
+    #[test]
+    #[should_panic(expected = "eigh: the matrix norm is not finite")]
+    fn inf_entry_panics() {
+        let mut a = DenseMat::zeros(2);
+        a.set(0, 1, Complex::new(f64::INFINITY, 0.0));
+        a.set(1, 0, Complex::new(f64::INFINITY, 0.0));
+        let _ = eigh(&a);
+    }
+
+    /// A NaN entry is rejected.
+    #[test]
+    #[should_panic(expected = "eigh: the matrix norm is not finite")]
+    fn nan_entry_panics() {
+        let mut a = DenseMat::zeros(2);
+        a.set(0, 1, Complex::new(f64::NAN, 0.0));
+        a.set(1, 0, Complex::new(f64::NAN, 0.0));
         let _ = eigh(&a);
     }
 
