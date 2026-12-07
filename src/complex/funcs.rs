@@ -13,15 +13,6 @@ use std::iter::Sum;
 use crate::complex::Complex;
 
 impl Complex {
-    /// Complex conjugate.
-    #[inline]
-    pub const fn conj(self) -> Complex {
-        Complex {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     /// Squared modulus `re*re + im*im`.
     #[inline]
     pub fn abs_sqr(self) -> f64 {
@@ -47,6 +38,15 @@ impl Complex {
     #[inline]
     pub fn arg(self) -> f64 {
         self.im.atan2(self.re)
+    }
+
+    /// Complex conjugate.
+    #[inline]
+    pub const fn conj(self) -> Complex {
+        Complex {
+            re: self.re,
+            im: -self.im,
+        }
     }
 
     /// Complex exponential `exp(x + iy) = e^x (cos y + i sin y)`.
