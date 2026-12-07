@@ -69,7 +69,7 @@ mod tests {
         assert_eq!(linspace(4.0, 9.0, 1), vec![4.0]);
     }
 
-    /// A rule without points is rejected.
+    /// A request for zero points is rejected.
     #[test]
     #[should_panic(expected = "linspace: n must be positive")]
     fn linspace_zero_points_panics() {
@@ -78,7 +78,7 @@ mod tests {
 
     /// Bit for bit the formula of the reference on all points but the last.
     #[test]
-    fn linspace_matches_the_inline_formula() {
+    fn linspace_matches_the_reference_formula() {
         for (a, b, n) in [
             (-1.0, 1.0, 33),
             (0.0, TAU, 100),
