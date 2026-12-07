@@ -11,11 +11,10 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 /// A configuration error carrying the full dotted key path and, when the
 /// error is tied to a source line, its 1-based line number.
 ///
-/// Missing keys carry the path of the missing key and no line; command-line
-/// errors carry the option name as the path.
+/// Missing keys carry the path of the missing key and no line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
-    /// Full dotted key path (`solver.nt`), a table path, or an option name.
+    /// Full dotted key path (`solver.nt`) or a table path.
     pub path: String,
 
     /// 1-based source line, when the error is tied to one.
@@ -38,7 +37,8 @@ impl Diagnostic {
         }
     }
 
-    /// Diagnostic without a source line (missing key, command line).
+    /// Diagnostic not tied to a source line, as for a missing key or an
+    /// invalid array element.
     ///
     /// `path` is the dotted key path and `message` the description.
     pub fn without_line(path: &str, message: impl Into<String>) -> Self {

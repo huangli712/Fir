@@ -40,7 +40,7 @@ pub fn float_value(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Op
 }
 
 /// An array of floats (integers accepted); `None` when not an array or an
-/// element is invalid.
+/// element is invalid. As in `float_value`, a non-finite float is invalid.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
@@ -57,7 +57,14 @@ pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Op
     let mut ok = true;
     for (k, item) in items.iter().enumerate() {
         match item {
-            Value::Float(x) => out.push(*x),
+            Value::Float(x) if x.is_finite() => out.push(*x),
+            Value::Float(x) => {
+                diags.push(Diagnostic::without_line(
+                    &join_path(path, &k.to_string()),
+                    format!("expected a finite float, found {x}"),
+                ));
+                ok = false;
+            }
             Value::Integer(n) => out.push(*n as f64),
             other => {
                 diags.push(Diagnostic::without_line(
@@ -73,7 +80,7 @@ pub fn float_array(entry: &Entry, path: &str, diags: &mut Vec<Diagnostic>) -> Op
 
 /// An array of arrays of floats (integers accepted); `None` when not an
 /// array of arrays or an element is invalid. The rows may differ in
-/// length.
+/// length; a non-finite float is invalid, as in `float_value`.
 ///
 /// `entry` holds the value, `path` is the dotted key path used in
 /// diagnostics and `diags` collects the diagnostics.
@@ -104,7 +111,14 @@ pub fn float_matrix(
         let mut values = Vec::with_capacity(row.len());
         for (l, x) in row.iter().enumerate() {
             match x {
-                Value::Float(x) => values.push(*x),
+                Value::Float(x) if x.is_finite() => values.push(*x),
+                Value::Float(x) => {
+                    diags.push(Diagnostic::without_line(
+                        &join_path(&join_path(path, &k.to_string()), &l.to_string()),
+                        format!("expected a finite float, found {x}"),
+                    ));
+                    ok = false;
+                }
                 Value::Integer(n) => values.push(*n as f64),
                 other => {
                     diags.push(Diagnostic::without_line(
@@ -287,6 +301,39 @@ mod tests {
             vec![Diagnostic::without_line(
                 "a.0",
                 "expected array, found integer"
+            )]
+        );
+    }
+
+    /// A non-finite float is rejected in an array, as in `float_value`.
+    #[test]
+    fn non_finite_array_elements() {
+        let entry = Entry {
+            key: "a".to_string(),
+            line: 1,
+            value: Value::Array(vec![Value::Float(1.0), Value::Float(f64::NAN)]),
+        };
+        let mut diags = Vec::new();
+        assert_eq!(float_array(&entry, "a", &mut diags), None);
+        assert_eq!(
+            diags,
+            vec![Diagnostic::without_line(
+                "a.1",
+                "expected a finite float, found NaN"
+            )]
+        );
+        let entry = Entry {
+            key: "a".to_string(),
+            line: 1,
+            value: Value::Array(vec![Value::Array(vec![Value::Float(f64::INFINITY)])]),
+        };
+        let mut diags = Vec::new();
+        assert_eq!(super::float_matrix(&entry, "a", &mut diags), None);
+        assert_eq!(
+            diags,
+            vec![Diagnostic::without_line(
+                "a.0.0",
+                "expected a finite float, found inf"
             )]
         );
     }
