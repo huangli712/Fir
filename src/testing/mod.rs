@@ -2,8 +2,8 @@
 // Project : Fir (西湖)
 // File    : src/testing/mod.rs
 // Author  : Li Huang (email: huangli at caep.cn)
-// Purpose : closeness assertions, pseudo-random inputs and temporary-path guards
-//           for tests
+// Purpose : closeness assertions, pseudo-random inputs and temporary-path
+//           guards for tests
 //
 
 mod closeness;
