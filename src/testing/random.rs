@@ -81,6 +81,47 @@ mod tests {
         v
     }
 
+    /// The golden values of `Xorshift64` seeded with `0x123456789abcdef0`
+    /// for `dim = 3`, and the six draws consumed.
+    #[test]
+    fn random_unit_golden() {
+        let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
+        let v = random_unit(3, &mut rng);
+        let want = [
+            Complex::new(0.6486465149614706, -0.5901630607678829),
+            Complex::new(-0.3185598900256122, -0.09769169644219909),
+            Complex::new(-0.33770894473702023, 0.07677146534452899),
+        ];
+        assert_eq!(v, want);
+        assert_eq!(rng.next_f64(), 0.19497932028647413);
+    }
+
+    /// Equal to the reference, and of unit norm for several dimensions, seeds
+    /// and generators.
+    #[test]
+    fn random_unit_unit_norm_and_reference() {
+        for seed in [1u64, 2, 3, 0xfeed_beef] {
+            for dim in 1..=9 {
+                let (mut a, mut b) = (Xorshift64::new(seed), Xorshift64::new(seed));
+                let v = random_unit(dim, &mut a);
+                assert_eq!(v, random_unit_reference(dim, &mut b));
+                assert_eq!(a.next_u64(), b.next_u64());
+                assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
+            }
+            let mut rng = Lcg::new(seed);
+            let v = random_unit(5, &mut rng);
+            assert_eq!(v.len(), 5);
+            assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
+        }
+    }
+
+    /// A zero length gives an empty vector.
+    #[test]
+    fn random_unit_empty() {
+        let mut rng = Xorshift64::new(1);
+        assert!(random_unit(0, &mut rng).is_empty());
+    }
+
     /// The draw order: for every element of the upper triangle the imaginary
     /// part first, then the real part, and only the real part on the diagonal;
     /// the golden values are those of `Xorshift64` seeded with
@@ -170,46 +211,5 @@ mod tests {
     #[should_panic(expected = "DenseMat shape must be >= 1, got 0x0")]
     fn random_hermitian_zero_size_panics() {
         let _ = random_hermitian(0, false, &mut Xorshift64::new(1));
-    }
-
-    /// The golden values of `Xorshift64` seeded with `0x123456789abcdef0`
-    /// for `dim = 3`, and the six draws consumed.
-    #[test]
-    fn random_unit_golden() {
-        let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
-        let v = random_unit(3, &mut rng);
-        let want = [
-            Complex::new(0.6486465149614706, -0.5901630607678829),
-            Complex::new(-0.3185598900256122, -0.09769169644219909),
-            Complex::new(-0.33770894473702023, 0.07677146534452899),
-        ];
-        assert_eq!(v, want);
-        assert_eq!(rng.next_f64(), 0.19497932028647413);
-    }
-
-    /// Equal to the reference, and of unit norm for several dimensions, seeds
-    /// and generators.
-    #[test]
-    fn random_unit_unit_norm_and_reference() {
-        for seed in [1u64, 2, 3, 0xfeed_beef] {
-            for dim in 1..=9 {
-                let (mut a, mut b) = (Xorshift64::new(seed), Xorshift64::new(seed));
-                let v = random_unit(dim, &mut a);
-                assert_eq!(v, random_unit_reference(dim, &mut b));
-                assert_eq!(a.next_u64(), b.next_u64());
-                assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
-            }
-            let mut rng = Lcg::new(seed);
-            let v = random_unit(5, &mut rng);
-            assert_eq!(v.len(), 5);
-            assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
-        }
-    }
-
-    /// A zero length gives an empty vector.
-    #[test]
-    fn random_unit_empty() {
-        let mut rng = Xorshift64::new(1);
-        assert!(random_unit(0, &mut rng).is_empty());
     }
 }
