@@ -98,7 +98,7 @@ impl Parser {
                 self.bump();
                 Ok(())
             }
-            Some(c) => Err(self.err(path, format!("expected `{wanted}`, found `{c}`"))),
+            Some(c) => Err(self.err(path, format!("expected `{wanted}`, found `{}`", shown(c)))),
             None => Err(self.err(path, format!("expected `{wanted}`, found end of file"))),
         }
     }
@@ -113,7 +113,7 @@ impl Parser {
         }
         match self.peek() {
             None | Some('\n') => Ok(()),
-            Some(c) => Err(self.err(path, format!("expected end of line, found `{c}`"))),
+            Some(c) => Err(self.err(path, format!("expected end of line, found `{}`", shown(c)))),
         }
     }
 
@@ -187,7 +187,7 @@ impl Parser {
                 }
                 Ok(key)
             }
-            Some(c) => Err(self.err("", format!("expected a key, found `{c}`"))),
+            Some(c) => Err(self.err("", format!("expected a key, found `{}`", shown(c)))),
             None => Err(self.err("", "expected a key, found end of file")),
         }
     }
@@ -214,7 +214,7 @@ impl Parser {
             Some('t' | 'f') => self.boolean(path),
             Some(c) if c.is_ascii_digit() || matches!(c, '-' | '+') => self.number(path),
             Some('\'') => Err(self.err(path, "literal strings are not supported")),
-            Some(c) => Err(self.err(path, format!("expected a value, found `{c}`"))),
+            Some(c) => Err(self.err(path, format!("expected a value, found `{}`", shown(c)))),
             None => Err(self.err(path, "expected a value, found end of file")),
         }
     }
@@ -238,7 +238,9 @@ impl Parser {
                         Some('t') => '\t',
                         Some('r') => '\r',
                         Some(c) => {
-                            return Err(self.err(path, format!("unsupported escape `\\{c}`")));
+                            return Err(
+                                self.err(path, format!("unsupported escape `\\{}`", shown(c)))
+                            );
                         }
                         None => return Err(self.err(path, "unterminated string")),
                     };
@@ -323,7 +325,9 @@ impl Parser {
                 }
                 Some('\n') => return Err(self.err(path, "multi-line arrays are not supported")),
                 Some(c) => {
-                    return Err(self.err(path, format!("expected `,` or `]`, found `{c}`")));
+                    return Err(
+                        self.err(path, format!("expected `,` or `]`, found `{}`", shown(c)))
+                    );
                 }
                 None => return Err(self.err(path, "expected `,` or `]`, found end of file")),
             }
@@ -362,7 +366,9 @@ impl Parser {
                     return Err(self.err(path, "multi-line inline tables are not supported"));
                 }
                 Some(c) => {
-                    return Err(self.err(path, format!("expected `,` or `}}`, found `{c}`")));
+                    return Err(
+                        self.err(path, format!("expected `,` or `}}`, found `{}`", shown(c)))
+                    );
                 }
                 None => return Err(self.err(path, "expected `,` or `}`, found end of file")),
             }
@@ -420,6 +426,18 @@ fn parse_number(token: &str) -> Option<Value> {
         x.is_finite().then_some(Value::Float(x))
     } else {
         token.parse::<i64>().ok().map(Value::Integer)
+    }
+}
+
+/// `c` written for a diagnostic, with a control character escaped (`\n` for
+/// a newline) so that the message stays on one line.
+///
+/// `c` is the character to write.
+fn shown(c: char) -> String {
+    if c.is_control() {
+        c.escape_default().collect()
+    } else {
+        c.to_string()
     }
 }
 
@@ -711,6 +729,18 @@ f = [ 1 , 2 ]
         let diag = error_of("[a.b]\n[a]\n[a.b]\n");
         assert_eq!(diag.path, "a.b");
         assert_eq!(diag.line, Some(3));
+    }
+
+    /// A control character is quoted escaped, so that a diagnostic stays
+    /// on one line.
+    #[test]
+    fn control_characters_are_escaped() {
+        let diag = error_of("a =\n");
+        assert_eq!(diag.message, "expected a value, found `\\n`");
+        let diag = error_of("[a\u{0}]\n");
+        assert_eq!(diag.message, "expected `]`, found `\\u{0}`");
+        let diag = error_of("a = 1\u{1}\n");
+        assert_eq!(diag.message, "expected end of line, found `\\u{1}`");
     }
 
     /// Integers with leading zeros are rejected.

@@ -252,6 +252,13 @@ pub fn index_in_table(
 ) -> Option<usize> {
     match table.get(key) {
         Some(Value::Integer(n)) if *n >= 0 => Some(*n as usize),
+        Some(Value::Integer(n)) => {
+            diags.push(Diagnostic::without_line(
+                &join_path(item_path, key),
+                format!("expected an integer >= 0, found {n}"),
+            ));
+            None
+        }
         Some(other) => {
             diags.push(Diagnostic::without_line(
                 &join_path(item_path, key),
@@ -418,8 +425,8 @@ mod tests {
         assert_eq!(diags[0].message, "expected at least one entry");
     }
 
-    /// The index of an inline table; a missing key and a float are recorded
-    /// under `item_path.key`.
+    /// The index of an inline table; a missing key, a float and a negative
+    /// integer are recorded under `item_path.key`.
     #[test]
     fn index_in_table() {
         let mut diags = Vec::new();
@@ -434,5 +441,10 @@ mod tests {
         assert_eq!(super::index_in_table(table, "i", "t", &mut diags), None);
         assert_eq!(diags[1].path, "t.i");
         assert_eq!(diags[1].message, "expected integer, found float");
+        let root = parse("t = { i = -3 }\n").unwrap();
+        let table = root.get_entry("t").unwrap().value.as_table().unwrap();
+        assert_eq!(super::index_in_table(table, "i", "t", &mut diags), None);
+        assert_eq!(diags[2].path, "t.i");
+        assert_eq!(diags[2].message, "expected an integer >= 0, found -3");
     }
 }
