@@ -136,11 +136,12 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
 ///
 /// # Panics
 ///
-/// Panics when `lu` is not square or `b` does not hold `n` elements
-/// (`n` the size of `lu`).
+/// Panics when `lu` is not square or when `b` or `piv` does not hold `n`
+/// elements (`n` the size of `lu`).
 pub fn lu_solve(lu: &DenseMat, piv: &[usize], b: &[Complex]) -> Vec<Complex> {
     let n = lu.dim();
     assert_eq!(b.len(), n, "lu_solve: rhs length mismatch");
+    assert_eq!(piv.len(), n, "lu_solve: pivot table length mismatch");
     let mut x: Vec<Complex> = b.to_vec();
     apply_piv(&mut x, piv);
     // Forward substitution (L has unit diagonal).
@@ -211,8 +212,8 @@ pub fn lu_solve_real(lu: &[f64], n: usize, piv: &[usize], b: &[f64]) -> Vec<f64>
 ///
 /// # Panics
 ///
-/// Panics when `lu` is not square or when `b` does not have `n` rows (`n`
-/// the size of `lu`).
+/// Panics when `lu` is not square, when `b` does not have `n` rows or when
+/// `piv` does not hold `n` elements (`n` the size of `lu`).
 pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
     let mut out = DenseMat::zeros_shape(lu.dim(), b.ncols());
     let mut col = Vec::new();
@@ -228,9 +229,9 @@ pub fn lu_solve_mat(lu: &DenseMat, piv: &[usize], b: &DenseMat) -> DenseMat {
 ///
 /// # Panics
 ///
-/// Panics when `lu` is not square, when `b` does not have `n` rows, or
-/// when `out` is too small for the solution (`n` the size of `lu` and `m`
-/// the number of columns of `b`).
+/// Panics when `lu` is not square, when `b` does not have `n` rows, when
+/// `piv` does not hold `n` elements or when `out` is too small for the
+/// solution (`n` the size of `lu` and `m` the number of columns of `b`).
 pub fn lu_solve_mat_into(
     lu: &DenseMat,
     piv: &[usize],
@@ -386,6 +387,20 @@ mod tests {
         s.set(0, 0, Complex::new(1.0, 0.0));
         // row 1 left zero -> singular
         lu_factor(&mut s);
+    }
+
+    /// A pivot table shorter than the matrix is rejected, instead of
+    /// permuting part of the right-hand side only.
+    #[test]
+    #[should_panic(expected = "lu_solve: pivot table length mismatch")]
+    fn short_pivot_table_panics() {
+        let mut lu = DenseMat::zeros(2);
+        lu.set(0, 1, Complex::ONE);
+        lu.set(1, 0, Complex::ONE);
+        let piv = lu_factor(&mut lu);
+        assert_eq!(piv, vec![1, 1]);
+        let b = vec![Complex::ONE, Complex::new(2.0, 0.0)];
+        let _ = lu_solve(&lu, &[], &b);
     }
 
     /// A singular real matrix gives `None`: a rank-one matrix and the zero
