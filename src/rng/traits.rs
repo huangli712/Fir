@@ -38,8 +38,8 @@ pub trait Rng {
     /// # Panics
     ///
     /// Panics when `n` is zero.
-    fn random_index(&mut self, n: usize) -> usize {
-        assert!(n > 0, "random_index: n must be positive");
+    fn rand_index(&mut self, n: usize) -> usize {
+        assert!(n > 0, "rand_index: n must be positive");
         (self.next_u64() >> 33) as usize % n
     }
 
@@ -130,9 +130,9 @@ mod tests {
 
     /// A zero range is rejected.
     #[test]
-    #[should_panic(expected = "random_index: n must be positive")]
-    fn random_index_rejects_zero() {
+    #[should_panic(expected = "rand_index: n must be positive")]
+    fn rand_index_rejects_zero() {
         let mut rng = Lcg::new(1);
-        let _ = rng.random_index(0);
+        let _ = rng.rand_index(0);
     }
 }
