@@ -35,6 +35,8 @@ impl Parser {
         }
     }
 
+    // --- characters ---
+
     /// The next character, `None` at the end of the document.
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
@@ -114,6 +116,8 @@ impl Parser {
             Some(c) => Err(self.err(path, format!("expected end of line, found `{c}`"))),
         }
     }
+
+    // --- grammar ---
 
     /// Parses the whole document into its root table.
     fn document(&mut self) -> Result<Table, Diagnostic> {
