@@ -34,23 +34,6 @@ pub struct DenseMat {
 }
 
 impl DenseMat {
-    /// The elements as a row-major slice.
-    #[inline]
-    pub fn as_slice(&self) -> &[Complex] {
-        &self.data
-    }
-
-    /// The elements as a mutable row-major slice.
-    #[inline]
-    pub fn as_slice_mut(&mut self) -> &mut [Complex] {
-        &mut self.data
-    }
-
-    /// The matrix as a non-owning view.
-    pub fn as_view(&self) -> MatrixRef<'_> {
-        MatrixRef::new(self.rows, self.cols, &self.data)
-    }
-
     /// Zero **square** matrix.
     ///
     /// `size` is the matrix size (rows = columns).
@@ -269,6 +252,23 @@ impl DenseMat {
         self.data.is_empty()
     }
 
+    /// The elements as a row-major slice.
+    #[inline]
+    pub fn as_slice(&self) -> &[Complex] {
+        &self.data
+    }
+
+    /// The elements as a mutable row-major slice.
+    #[inline]
+    pub fn as_slice_mut(&mut self) -> &mut [Complex] {
+        &mut self.data
+    }
+
+    /// The matrix as a non-owning view.
+    pub fn as_view(&self) -> MatrixRef<'_> {
+        MatrixRef::new(self.rows, self.cols, &self.data)
+    }
+
     /// Element access `(i, j)` (0-based, row-major).
     ///
     /// `i` is the row index and `j` the column index.
@@ -354,6 +354,18 @@ impl DenseMat {
         self.data.copy_from_slice(&src.data);
     }
 
+    /// Overwrite the elements from a flat row-major slice of the same
+    /// length (no shape check).
+    ///
+    /// `src` holds the new elements.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `src` has another length than the matrix.
+    pub fn copy_flat(&mut self, src: &[Complex]) {
+        self.data.copy_from_slice(src);
+    }
+
     /// Fill with zeros (in place).
     pub fn zero_mut(&mut self) {
         self.data.fill(Complex::ZERO);
@@ -368,26 +380,31 @@ impl DenseMat {
         }
     }
 
-    /// Overwrite the elements from a flat row-major slice of the same
-    /// length (no shape check).
+    /// In-place scaling by a real factor.
     ///
-    /// `src` holds the new elements.
+    /// `s` is the real factor.
+    pub fn scale(&mut self, s: f64) {
+        for z in &mut self.data {
+            *z = z.scale(s);
+        }
+    }
+
+    /// In-place `self += alpha * other`.
+    ///
+    /// `alpha` is the real factor and `other` the matrix added.
     ///
     /// # Panics
     ///
-    /// Panics when `src` has another length than the matrix.
-    pub fn copy_flat(&mut self, src: &[Complex]) {
-        self.data.copy_from_slice(src);
-    }
-
-    /// Frobenius norm.
-    pub fn fro_norm(&self) -> f64 {
-        self.fro_norm_sqr().sqrt()
-    }
-
-    /// Squared Frobenius norm.
-    pub fn fro_norm_sqr(&self) -> f64 {
-        self.data.iter().map(|z| z.abs_sqr()).sum()
+    /// Panics when the shapes differ.
+    pub fn axpy(&mut self, alpha: f64, other: &DenseMat) {
+        assert_eq!(
+            (self.rows, self.cols),
+            (other.rows, other.cols),
+            "DenseMat::axpy shape mismatch"
+        );
+        for (a, b) in self.data.iter_mut().zip(&other.data) {
+            *a += b.scale(alpha);
+        }
     }
 
     /// Matrix product `self * other`.
@@ -477,31 +494,14 @@ impl DenseMat {
         (0..self.rows).map(|i| self.get(i, i)).sum()
     }
 
-    /// In-place scaling by a real factor.
-    ///
-    /// `s` is the real factor.
-    pub fn scale(&mut self, s: f64) {
-        for z in &mut self.data {
-            *z = z.scale(s);
-        }
+    /// Squared Frobenius norm.
+    pub fn fro_norm_sqr(&self) -> f64 {
+        self.data.iter().map(|z| z.abs_sqr()).sum()
     }
 
-    /// In-place `self += alpha * other`.
-    ///
-    /// `alpha` is the real factor and `other` the matrix added.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the shapes differ.
-    pub fn axpy(&mut self, alpha: f64, other: &DenseMat) {
-        assert_eq!(
-            (self.rows, self.cols),
-            (other.rows, other.cols),
-            "DenseMat::axpy shape mismatch"
-        );
-        for (a, b) in self.data.iter_mut().zip(&other.data) {
-            *a += b.scale(alpha);
-        }
+    /// Frobenius norm.
+    pub fn fro_norm(&self) -> f64 {
+        self.fro_norm_sqr().sqrt()
     }
 
     /// Whether the square matrix is Hermitian within `tol`; the diagonal
