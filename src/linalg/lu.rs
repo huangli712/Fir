@@ -388,6 +388,18 @@ mod tests {
         lu_factor(&mut s);
     }
 
+    /// A singular real matrix gives `None`: a rank-one matrix and the zero
+    /// matrix.
+    #[test]
+    fn singular_real_returns_none() {
+        let mut rank1 = [1.0, 2.0, 2.0, 4.0];
+        assert!(lu_factor_real(&mut rank1, 2).is_none());
+        let mut zero = [0.0; 4];
+        assert!(lu_factor_real(&mut zero, 2).is_none());
+        assert!(mat_inv_real(&[1.0, 2.0, 2.0, 4.0], 2).is_none());
+        assert!(mat_inv_real(&[0.0; 9], 3).is_none());
+    }
+
     /// The 3 x 3 Hilbert matrix solved for the row sums: the solution is
     /// `[1, 1, 1]` and the residual is below 1e-12.
     #[test]
@@ -419,18 +431,6 @@ mod tests {
                 b[i]
             );
         }
-    }
-
-    /// A singular real matrix gives `None`: a rank-one matrix and the zero
-    /// matrix.
-    #[test]
-    fn singular_real_returns_none() {
-        let mut rank1 = [1.0, 2.0, 2.0, 4.0];
-        assert!(lu_factor_real(&mut rank1, 2).is_none());
-        let mut zero = [0.0; 4];
-        assert!(lu_factor_real(&mut zero, 2).is_none());
-        assert!(mat_inv_real(&[1.0, 2.0, 2.0, 4.0], 2).is_none());
-        assert!(mat_inv_real(&[0.0; 9], 3).is_none());
     }
 
     /// A slice whose length is not `n * n` is rejected.
