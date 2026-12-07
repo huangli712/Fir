@@ -91,10 +91,6 @@ mod tests {
                 "degree {degree}: {got} instead of {exact}"
             );
         }
-        println!(
-            "gauss_legendre({P}): sum of weights - 2 = {:.3e}",
-            w.iter().sum::<f64>() - 2.0
-        );
     }
 
     /// The one-point rule is the midpoint with the weight 2.

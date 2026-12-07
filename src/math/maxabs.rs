@@ -10,7 +10,7 @@ use crate::complex::Complex;
 /// Largest modulus of the elements of `x`; an empty slice gives `0.0`.
 ///
 /// The fold uses `f64::max`, so a NaN element is ignored (contrast
-/// `fir::math::nan_max`, which propagates NaN).
+/// [`nan_max`](crate::math::nan_max), which propagates NaN).
 pub fn max_abs(x: &[Complex]) -> f64 {
     x.iter().map(|c| c.abs()).fold(0.0, f64::max)
 }
