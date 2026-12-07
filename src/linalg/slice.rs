@@ -15,7 +15,7 @@ use crate::complex::Complex;
 ///
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn slice_incr_by(dst: &mut [Complex], src: &[Complex]) {
-    assert_eq!(dst.len(), src.len(), "incr: length mismatch");
+    assert_eq!(dst.len(), src.len(), "slice_incr_by: length mismatch");
     for (d, s) in dst.iter_mut().zip(src) {
         *d += *s;
     }
@@ -30,7 +30,7 @@ pub fn slice_incr_by(dst: &mut [Complex], src: &[Complex]) {
 ///
 /// Panics when the lengths of `dst` and `src` differ.
 pub fn slice_incr_scaled(dst: &mut [Complex], src: &[Complex], alpha: Complex) {
-    assert_eq!(dst.len(), src.len(), "incr: length mismatch");
+    assert_eq!(dst.len(), src.len(), "slice_incr_scaled: length mismatch");
     for (d, s) in dst.iter_mut().zip(src) {
         *d += *s * alpha;
     }
@@ -110,7 +110,7 @@ mod tests {
 
     /// `slice_incr_by` rejects vectors of different lengths.
     #[test]
-    #[should_panic(expected = "incr: length mismatch")]
+    #[should_panic(expected = "slice_incr_by: length mismatch")]
     fn length_mismatch_panics_incr_by() {
         slice_incr_by(&mut [Complex::ZERO], &[Complex::ZERO, Complex::ZERO]);
     }

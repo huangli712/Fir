@@ -71,7 +71,7 @@ impl DenseMat {
     ///
     /// # Panics
     ///
-    /// Panics when `size` is zero.
+    /// Panics when `size` is zero or when `size * size` overflows `usize`.
     pub fn identity(size: usize) -> DenseMat {
         let mut m = DenseMat::zeros(size);
         for i in 0..size {
