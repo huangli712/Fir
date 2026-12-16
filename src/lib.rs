@@ -17,14 +17,14 @@
 //! * dense complex and real linear algebra with pseudo-random
 //!   matrices and vectors (`linalg`)
 //! * Gauss-Legendre rules, an RK4 integrator, bisection, linspace,
-//!   stepped grids, the trapezoidal rule, a Lorentzian, Boltzmann
-//!   weights and extrema (`math`)
+//!   stepped grids, the trapezoidal rule, a Lorentzian, a Gaussian,
+//!   Boltzmann weights and extrema (`math`)
 //! * binomial coefficients, gcd and lcm, permutation signs and disjoint
 //!   sets (`combinatorics`)
 //! * C-style `%e` and `%g` number formatting (`format`)
 //! * atomic file writing (`fs`)
 //! * a TOML-subset parser with typed accessors (`toml`)
-//! * closeness assertions and temporary-path guards for tests (`testing`)
+//! * closeness comparisons and temporary-path guards for tests (`testing`)
 //! * benchmark environment information (`sys`)
 //!
 
@@ -48,8 +48,8 @@ pub mod fs;
 pub mod linalg;
 
 /// Small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection,
-/// linspace, stepped grids, the trapezoidal rule, a Lorentzian, Boltzmann
-/// weights and extrema.
+/// linspace, stepped grids, the trapezoidal rule, a Lorentzian, a Gaussian,
+/// Boltzmann weights and extrema.
 pub mod math;
 
 /// Deterministic pseudo-random generators and seed derivation.
@@ -58,7 +58,7 @@ pub mod rng;
 /// Benchmark environment information.
 pub mod sys;
 
-/// Closeness assertions and temporary-path guards for tests.
+/// Closeness comparisons and temporary-path guards for tests.
 pub mod testing;
 
 /// A TOML-subset parser with typed accessors.
