@@ -12,11 +12,11 @@ depends on the standard library only and uses no threads.
 - `complex`: complex-number arithmetic.
 - `format`: C-style `%e` and `%g` number formatting.
 - `fs`: atomic file writing.
-- `linalg`: dense complex and real linear algebra.
-- `math`: small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection, linspace, the trapezoidal rule, a Lorentzian and extrema.
-- `rng`: deterministic pseudo-random generators.
+- `linalg`: dense complex and real linear algebra with pseudo-random matrices and vectors.
+- `math`: small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection, linspace, stepped grids, the trapezoidal rule, a Lorentzian, Boltzmann weights and extrema.
+- `rng`: deterministic pseudo-random generators and seed derivation.
 - `sys`: benchmark environment information.
-- `testing`: closeness assertions, pseudo-random inputs and temporary-path guards for tests.
+- `testing`: closeness assertions and temporary-path guards for tests.
 - `toml`: a TOML-subset parser with typed accessors.
 
 ## Build and test
