@@ -89,6 +89,39 @@ pub fn is_close_complex(a: Complex, b: Complex, atol: f64, rtol: f64) -> bool {
     diff <= tol
 }
 
+/// Whether two slices of the same length agree element by element.
+///
+/// `a` and `b` are the two slices, `atol` the absolute and `rtol` the
+/// relative tolerance. Every element of `a` is compared with
+/// [`is_close`] to its counterpart; slices of different lengths never
+/// agree, and empty slices do.
+///
+/// # Panics
+///
+/// Panics when a tolerance is negative or not finite.
+pub fn is_close_slices(a: &[f64], b: &[f64], atol: f64, rtol: f64) -> bool {
+    check_tolerances(atol, rtol, "is_close_slices");
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| is_close(*x, *y, atol, rtol))
+}
+
+/// Whether two slices of the same length agree element by element.
+///
+/// `a` and `b` are the two slices, `atol` the absolute and `rtol` the
+/// relative tolerance. Every element of `a` is compared with
+/// [`is_close_complex`] to its counterpart; slices of different lengths
+/// never agree, and empty slices do.
+///
+/// # Panics
+///
+/// Panics when a tolerance is negative or not finite.
+pub fn is_close_complex_slices(a: &[Complex], b: &[Complex], atol: f64, rtol: f64) -> bool {
+    check_tolerances(atol, rtol, "is_close_complex_slices");
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| is_close_complex(*x, *y, atol, rtol))
+}
+
 /// Asserts that `a` is close to the reference `b`.
 ///
 /// `a` and `b` are the two values, `atol` the absolute and `rtol` the
@@ -231,6 +264,48 @@ mod tests {
         assert!(is_close_complex(a, c, 0.0, 1.5));
     }
 
+    /// Equal and tolerance-close slices agree, a single off element and
+    /// slices of different lengths do not, and empty slices do.
+    #[test]
+    fn is_close_slices_table() {
+        assert!(is_close_slices(&[1.0, 2.0], &[1.0, 2.0], 0.0, 0.0));
+        assert!(is_close_slices(
+            &[1.0, 2.0],
+            &[1.0 + 1e-12, 2.0],
+            1e-10,
+            0.0
+        ));
+        assert!(is_close_slices(
+            &[f64::INFINITY],
+            &[f64::INFINITY],
+            0.0,
+            0.0
+        ));
+        assert!(is_close_slices(&[], &[], 0.0, 0.0));
+        assert!(!is_close_slices(&[1.0, 2.0], &[1.0, 2.5], 0.0, 0.0));
+        assert!(!is_close_slices(&[f64::NAN], &[f64::NAN], 1.0, 1.0));
+        assert!(!is_close_slices(&[1.0], &[1.0, 2.0], 1.0, 1.0));
+        assert!(!is_close_slices(&[1.0, 2.0], &[1.0], 1.0, 1.0));
+    }
+
+    /// The complex predicate follows the same cases, with the modulus.
+    #[test]
+    fn is_close_complex_slices_table() {
+        let a = [Complex::new(0.0, 3.0), Complex::ONE];
+        let b = [Complex::new(0.0, 4.0), Complex::ONE];
+        assert!(is_close_complex_slices(&a, &b, 0.0, 0.25));
+        assert!(is_close_complex_slices(&a, &a, 0.0, 0.0));
+        assert!(is_close_complex_slices(&[], &[], 0.0, 0.0));
+        assert!(!is_close_complex_slices(&a, &b, 0.0, 0.2));
+        assert!(!is_close_complex_slices(
+            &[Complex::ONE],
+            &[Complex::new(f64::NAN, 0.0)],
+            1.0,
+            1.0
+        ));
+        assert!(!is_close_complex_slices(&a, &b[..1], 1.0, 1.0));
+    }
+
     /// The message names the label, the values and the tolerance.
     #[test]
     #[should_panic(expected = "solver error: got 1.25, expected 1, |diff| = 0.25 > 0")]
@@ -252,11 +327,27 @@ mod tests {
         assert_close_slices(&[1.0, 2.0], &[1.0, 2.0, 3.0], 0.0, 0.0, "values");
     }
 
+    /// A negative tolerance is rejected before the lengths are compared.
+    #[test]
+    #[should_panic(expected = "is_close_slices: tolerances must be finite and non-negative")]
+    fn negative_tolerance_panics_is_close_slices() {
+        is_close_slices(&[1.0], &[], -1.0, 0.0);
+    }
+
     /// A negative tolerance is rejected.
     #[test]
     #[should_panic(expected = "is_close: tolerances must be finite and non-negative")]
     fn negative_tolerance_panics() {
         is_close(0.0, 0.0, -1.0, 0.0);
+    }
+
+    /// A NaN tolerance is rejected by the complex predicate.
+    #[test]
+    #[should_panic(
+        expected = "is_close_complex_slices: tolerances must be finite and non-negative"
+    )]
+    fn nan_tolerance_panics_is_close_complex_slices() {
+        is_close_complex_slices(&[Complex::ONE], &[], 0.0, f64::NAN);
     }
 
     /// A NaN tolerance is rejected.
