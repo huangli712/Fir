@@ -338,6 +338,20 @@ impl DenseMat {
         &self.data[i * self.cols..(i + 1) * self.cols]
     }
 
+    /// Column `j` as a new vector.
+    ///
+    /// `j` is the column index.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `j` is outside the matrix.
+    pub fn column(&self, j: usize) -> Vec<Complex> {
+        self.check(0, j, "column");
+        (0..self.rows)
+            .map(|i| self.data[i * self.cols + j])
+            .collect()
+    }
+
     /// Overwrite all elements from `src` (shapes must match).
     ///
     /// `src` is the matrix copied from.
@@ -441,6 +455,21 @@ impl DenseMat {
         out
     }
 
+    /// Matrix-vector product `self * x`.
+    ///
+    /// `x` is the vector of the `cols` elements the rows are multiplied
+    /// with.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `x` does not hold `cols` elements.
+    pub fn mat_vec(&self, x: &[Complex]) -> Vec<Complex> {
+        assert_eq!(x.len(), self.cols, "DenseMat::mat_vec shape mismatch");
+        (0..self.rows)
+            .map(|i| self.row(i).iter().zip(x).map(|(&a, &b)| a * b).sum())
+            .collect()
+    }
+
     /// Conjugate transpose into a new matrix (`cols x rows`).
     pub fn adjoint(&self) -> DenseMat {
         let mut out = DenseMat::zeros_shape(self.cols, self.rows);
@@ -502,6 +531,22 @@ impl DenseMat {
     /// Frobenius norm.
     pub fn fro_norm(&self) -> f64 {
         self.fro_norm_sqr().sqrt()
+    }
+
+    /// The largest departure of the square matrix from Hermiticity: the
+    /// largest `|a_ij - conj(a_ji)|` over all pairs, the diagonal
+    /// included, where it is `2 |Im a_ii|`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the matrix is not square.
+    pub fn hermiticity(&self) -> f64 {
+        assert_eq!(self.rows, self.cols, "hermiticity on non-square matrix");
+        (0..self.rows)
+            .flat_map(|i| {
+                (0..self.cols).map(move |j| (self.get(i, j) - self.get(j, i).conj()).abs())
+            })
+            .fold(0.0, f64::max)
     }
 
     /// Whether the square matrix is Hermitian within `tol`; the diagonal
@@ -757,6 +802,53 @@ mod tests {
         assert_eq!(a.mat_mul(&id), a);
     }
 
+    /// `column` returns a column of a rectangular matrix as a new vector
+    /// and agrees with `get`.
+    #[test]
+    fn column_returns_the_column() {
+        let m = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!(m.column(0), vec![Complex::from(1.0), Complex::from(4.0)]);
+        assert_eq!(m.column(2), vec![Complex::from(3.0), Complex::from(6.0)]);
+        let a = fixed_2x2_matrix();
+        for j in 0..2 {
+            let by_hand: Vec<Complex> = (0..2).map(|i| a.get(i, j)).collect();
+            assert_eq!(a.column(j), by_hand);
+        }
+    }
+
+    /// A column outside the matrix is rejected.
+    #[test]
+    #[should_panic(expected = "DenseMat::column: (0, 3) is outside a 2x3 matrix")]
+    fn column_outside_panics() {
+        let _ = DenseMat::zeros_shape(2, 3).column(3);
+    }
+
+    /// `mat_vec` against a hand-computed product, as the product with the
+    /// identity and for a rectangular matrix; a vector of another length
+    /// is rejected.
+    #[test]
+    fn mat_vec_product() {
+        let a = fixed_2x2_matrix();
+        let x = vec![Complex::new(1.0, 0.0), Complex::new(0.0, 1.0)];
+        // row 0: (1 + i) + 2 i = 1 + 3 i; row 1: -i + (3 + 2 i) i = -2 + 2 i
+        assert_eq!(
+            a.mat_vec(&x),
+            vec![Complex::new(1.0, 3.0), Complex::new(-2.0, 2.0)]
+        );
+        assert_eq!(DenseMat::identity(2).mat_vec(&x), x);
+        let y = vec![Complex::ONE, Complex::I, Complex::new(2.0, -1.0)];
+        let r = DenseMat::from_real(1, 3, &[1.0, 2.0, 3.0]);
+        // 1 + 2 i + 3 (2 - i) = 7 - i
+        assert_eq!(r.mat_vec(&y), vec![Complex::new(7.0, -1.0)]);
+    }
+
+    /// A vector of another length is rejected by `mat_vec`.
+    #[test]
+    #[should_panic(expected = "DenseMat::mat_vec shape mismatch")]
+    fn mat_vec_shape_mismatch_panics() {
+        let _ = DenseMat::identity(2).mat_vec(&[Complex::ONE]);
+    }
+
     /// Constructors, element access and the real conversion round-trip.
     #[test]
     fn construction_and_access() {
@@ -934,5 +1026,30 @@ mod tests {
     #[should_panic(expected = "hermitize on non-square matrix")]
     fn hermitize_non_square_panics() {
         DenseMat::zeros_shape(2, 3).hermitize();
+    }
+
+    /// `hermiticity` is zero for a Hermitian matrix, twice the imaginary
+    /// part of a diagonal element and the size of the departure of an
+    /// off-diagonal pair.
+    #[test]
+    fn hermiticity_measures_the_departure() {
+        let mut a = DenseMat::from_rows(&[
+            vec![Complex::new(1.0, 0.0), Complex::new(2.0, 1.0)],
+            vec![Complex::new(2.0, -1.0), Complex::new(3.0, 0.0)],
+        ]);
+        assert_eq!(a.hermiticity(), 0.0);
+        a.set(1, 1, Complex::new(3.0, 0.25));
+        assert_eq!(a.hermiticity(), 0.5);
+        a.set(1, 1, Complex::new(3.0, 0.0));
+        a.set(0, 1, Complex::new(2.5, 1.0));
+        assert_eq!(a.hermiticity(), 0.5);
+        assert!(!a.is_hermitian(0.2));
+    }
+
+    /// A non-square matrix is rejected by `hermiticity`.
+    #[test]
+    #[should_panic(expected = "hermiticity on non-square matrix")]
+    fn hermiticity_non_square_panics() {
+        DenseMat::zeros_shape(2, 3).hermiticity();
     }
 }
