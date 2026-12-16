@@ -66,6 +66,33 @@ pub fn slice_norm_sqr(x: &[Complex]) -> f64 {
     x.iter().fold(0.0, |s, &a| s + a.abs_sqr())
 }
 
+/// Norm `sqrt(sum_i |x_i|^2)`.
+///
+/// `x` is the vector; an empty slice gives `0.0`.
+pub fn slice_norm(x: &[Complex]) -> f64 {
+    slice_norm_sqr(x).sqrt()
+}
+
+/// `dst` scaled to the unit norm, in place.
+///
+/// `dst` is the vector to normalize. Every element is multiplied by the
+/// reciprocal of the norm of `dst`; an empty slice is left as it is.
+///
+/// # Panics
+///
+/// Panics when the norm of `dst` is zero or not finite.
+pub fn slice_normalize(dst: &mut [Complex]) {
+    if dst.is_empty() {
+        return;
+    }
+    let norm = slice_norm(dst);
+    assert!(
+        norm.is_finite() && norm > 0.0,
+        "slice_normalize: the norm must be finite and positive, got {norm}"
+    );
+    slice_scale(dst, Complex::from(norm.recip()));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,5 +174,53 @@ mod tests {
         assert_eq!(slice_dotc(&x, &y), dotc_reference(&x, &y));
         assert_eq!(slice_norm_sqr(&x), norm_sqr_reference(&x));
         assert_eq!(slice_norm_sqr(&y), norm_sqr_reference(&y));
+    }
+
+    /// The norm on literal vectors, the empty slice included.
+    #[test]
+    fn norm_on_literal_vectors() {
+        assert_eq!(slice_norm(&[Complex::new(3.0, 4.0)]), 5.0);
+        assert_eq!(
+            slice_norm(&[Complex::new(1.0, 1.0), Complex::new(1.0, -1.0)]),
+            2.0
+        );
+        assert_eq!(slice_norm(&[]), 0.0);
+    }
+
+    /// `slice_normalize` brings a vector to the unit norm: a norm that is
+    /// a power of two exactly, a pseudo-random vector element for element,
+    /// and leaves an empty slice empty.
+    #[test]
+    fn normalize_to_the_unit_norm() {
+        let mut v = [Complex::new(1.0, 1.0), Complex::new(1.0, -1.0)];
+        slice_normalize(&mut v);
+        assert_eq!(v, [Complex::new(0.5, 0.5), Complex::new(0.5, -0.5)]);
+        assert_eq!(slice_norm(&v), 1.0);
+        let mut rng = Lcg::new(5);
+        let mut w: Vec<Complex> = (0..200).map(|_| rng.rand_complex(4.0)).collect();
+        let before = w.clone();
+        slice_normalize(&mut w);
+        let factor = Complex::from(norm_sqr_reference(&before).sqrt().recip());
+        for (a, b) in w.iter().zip(&before) {
+            assert_eq!(*a, *b * factor);
+        }
+        assert!((slice_norm(&w) - 1.0).abs() < 1e-15);
+        let mut e: Vec<Complex> = Vec::new();
+        slice_normalize(&mut e);
+        assert!(e.is_empty());
+    }
+
+    /// A zero norm is rejected.
+    #[test]
+    #[should_panic(expected = "slice_normalize: the norm must be finite and positive, got 0")]
+    fn normalize_zero_vector_panics() {
+        slice_normalize(&mut [Complex::ZERO]);
+    }
+
+    /// A norm that is not finite is rejected.
+    #[test]
+    #[should_panic(expected = "slice_normalize: the norm must be finite and positive, got inf")]
+    fn normalize_infinite_vector_panics() {
+        slice_normalize(&mut [Complex::new(f64::INFINITY, 0.0)]);
     }
 }
