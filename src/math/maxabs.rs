@@ -49,6 +49,21 @@ pub fn max_abs_diff_real(a: &[f64], b: &[f64]) -> f64 {
         .fold(0.0, f64::max)
 }
 
+/// Largest modulus of the element-wise differences of `a` and `b`,
+/// relative to the largest modulus of the elements of `b`.
+///
+/// `a` and `b` are the two slices; the result is
+/// `max_abs_diff(a, b) / max(max_abs(b), 1e-300)`. Two all-zero slices
+/// give `0.0`, and the floor keeps the quotient finite when `b` is all
+/// zero and `a` is not. A NaN element is ignored, as in `max_abs`.
+///
+/// # Panics
+///
+/// Panics when the lengths of `a` and `b` differ.
+pub fn max_abs_diff_rel(a: &[Complex], b: &[Complex]) -> f64 {
+    max_abs_diff(a, b) / max_abs(b).max(1e-300)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,10 +99,32 @@ mod tests {
         assert_eq!(max_abs_diff_real(&[], &[]), 0.0);
     }
 
+    /// `max_abs_diff_rel` is the absolute deviation over the largest
+    /// modulus of the reference, `0.0` for two all-zero slices and huge
+    /// for a departure from an all-zero reference.
+    #[test]
+    fn max_abs_diff_rel_cases() {
+        let a = [Complex::new(1.0, 0.0), Complex::new(0.0, 5.0)];
+        let b = [Complex::new(1.0, 0.0), Complex::new(0.0, 4.0)];
+        assert_eq!(max_abs_diff_rel(&a, &b), 1.0 / 4.0);
+        assert_eq!(max_abs_diff_rel(&a, &a), 0.0);
+        assert_eq!(max_abs_diff_rel(&[], &[]), 0.0);
+        let zero = [Complex::ZERO, Complex::ZERO];
+        assert_eq!(max_abs_diff_rel(&zero, &zero), 0.0);
+        assert!(max_abs_diff_rel(&[Complex::ONE], &[Complex::ZERO]) > 1e299);
+    }
+
     /// `max_abs_diff` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "max_abs_diff: length mismatch")]
     fn length_mismatch_panics_max_abs_diff() {
         let _ = max_abs_diff(&[Complex::ZERO], &[]);
+    }
+
+    /// `max_abs_diff_rel` rejects vectors of different lengths.
+    #[test]
+    #[should_panic(expected = "max_abs_diff: length mismatch")]
+    fn length_mismatch_panics_max_abs_diff_rel() {
+        let _ = max_abs_diff_rel(&[Complex::ZERO], &[]);
     }
 }
