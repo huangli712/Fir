@@ -69,6 +69,13 @@ impl TempDir {
     }
 }
 
+impl AsRef<Path> for TempDir {
+    /// The path of the directory.
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
 impl Drop for TempDir {
     /// Removes the directory with its content; a failing removal is ignored.
     fn drop(&mut self) {
@@ -82,13 +89,6 @@ impl Deref for TempDir {
 
     /// The path of the directory.
     fn deref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl AsRef<Path> for TempDir {
-    /// The path of the directory.
-    fn as_ref(&self) -> &Path {
         &self.0
     }
 }
