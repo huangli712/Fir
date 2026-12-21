@@ -7,7 +7,7 @@
 //
 
 use crate::complex::Complex;
-use crate::linalg::MatrixRef;
+use crate::linalg::MatView;
 
 /// Tells an operation to use a matrix as it is or adjointed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -265,8 +265,8 @@ impl DenseMat {
     }
 
     /// The matrix as a non-owning view.
-    pub fn as_view(&self) -> MatrixRef<'_> {
-        MatrixRef::new(self.rows, self.cols, &self.data)
+    pub fn as_view(&self) -> MatView<'_> {
+        MatView::new(self.rows, self.cols, &self.data)
     }
 
     /// Element access `(i, j)` (0-based, row-major).
@@ -916,7 +916,7 @@ mod tests {
         m.add_to(0, 2, Complex::new(0.0, 1.0));
         assert_eq!(m.get(0, 2), Complex::new(3.0, 1.0));
         assert_eq!(m.as_view().get(1, 0), Complex::from(4.0));
-        let view = MatrixRef::new(3, 2, m.as_slice());
+        let view = MatView::new(3, 2, m.as_slice());
         assert_eq!((view.nrows(), view.ncols()), (3, 2));
         assert_eq!(view.get(1, 0), Complex::new(3.0, 1.0));
         assert_eq!(view.get(2, 1), Complex::from(6.0));

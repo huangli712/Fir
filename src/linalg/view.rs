@@ -11,7 +11,7 @@ use crate::linalg::mat::elements;
 
 /// A borrowed view of a row-major `rows * cols` slice.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MatrixRef<'a> {
+pub struct MatView<'a> {
     /// Number of rows.
     rows: usize,
 
@@ -22,7 +22,7 @@ pub struct MatrixRef<'a> {
     data: &'a [Complex],
 }
 
-impl<'a> MatrixRef<'a> {
+impl<'a> MatView<'a> {
     /// View the row-major slice `data` as a `rows * cols` matrix.
     ///
     /// `rows` is the number of rows, `cols` the number of columns and `data`
@@ -33,13 +33,13 @@ impl<'a> MatrixRef<'a> {
     /// Panics when the shape is smaller than `1 x 1`, when it does not
     /// fit in a `usize`, or when `data` does not hold `rows * cols`
     /// elements.
-    pub fn new(rows: usize, cols: usize, data: &'a [Complex]) -> MatrixRef<'a> {
+    pub fn new(rows: usize, cols: usize, data: &'a [Complex]) -> MatView<'a> {
         assert_eq!(
             data.len(),
             elements(rows, cols),
-            "MatrixRef::new length mismatch"
+            "MatView::new length mismatch"
         );
-        MatrixRef { rows, cols, data }
+        MatView { rows, cols, data }
     }
 
     /// Number of rows.
@@ -62,7 +62,7 @@ impl<'a> MatrixRef<'a> {
     pub fn get(&self, i: usize, j: usize) -> Complex {
         assert!(
             i < self.rows && j < self.cols,
-            "MatrixRef::get: ({i}, {j}) is outside a {}x{} matrix",
+            "MatView::get: ({i}, {j}) is outside a {}x{} matrix",
             self.rows,
             self.cols
         );
@@ -84,7 +84,7 @@ mod tests {
         let view = m.as_view();
         assert_eq!((view.nrows(), view.ncols()), (2, 2));
         assert_eq!(view.get(1, 0), Complex::from(3.0));
-        let direct = MatrixRef::new(1, 4, m.as_slice());
+        let direct = MatView::new(1, 4, m.as_slice());
         assert_eq!(direct.get(0, 3), Complex::from(4.0));
     }
 
@@ -92,6 +92,6 @@ mod tests {
     #[test]
     #[should_panic(expected = "length mismatch")]
     fn wrong_length() {
-        let _ = MatrixRef::new(2, 2, &[Complex::ZERO; 3]);
+        let _ = MatView::new(2, 2, &[Complex::ZERO; 3]);
     }
 }
