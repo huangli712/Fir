@@ -11,7 +11,7 @@ use crate::complex::Complex;
 ///
 /// `atol` and `rtol` are the tolerances and `name` the function named in
 /// the message.
-fn check_tolerances(atol: f64, rtol: f64, name: &str) {
+pub(super) fn check_tolerances(atol: f64, rtol: f64, name: &str) {
     assert!(
         atol.is_finite() && atol >= 0.0 && rtol.is_finite() && rtol >= 0.0,
         "{name}: tolerances must be finite and non-negative"

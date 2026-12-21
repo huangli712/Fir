@@ -6,6 +6,7 @@
 //
 
 mod closeness;
+mod dense;
 mod dir;
 mod file;
 
@@ -16,3 +17,4 @@ pub use closeness::{assert_close, assert_close_slices};
 pub use closeness::{assert_close_complex, assert_close_complex_slices};
 pub use closeness::{is_close, is_close_complex};
 pub use closeness::{is_close_complex_slices, is_close_slices};
+pub use dense::{assert_close_mat, is_close_mat};
