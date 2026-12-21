@@ -254,7 +254,7 @@ impl Csr {
 mod tests {
     use super::*;
 
-    use crate::rng::{Xorshift64, Rng};
+    use crate::rng::{Rng, Xorshift64};
 
     use crate::testing::{assert_close, assert_close_complex_slices, assert_close_mat};
 
