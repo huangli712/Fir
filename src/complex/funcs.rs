@@ -209,23 +209,6 @@ mod tests {
         assert!((h.abs() - 1.4142135623730951e300).abs() < 1e287);
     }
 
-    /// Conjugation commutes with `exp`; modulus and argument of `exp(z)`;
-    /// Euler's identity `exp(i pi) = -1`.
-    #[test]
-    fn exp_modulus_and_argument() {
-        let z = Complex::new(0.3, 0.7);
-        assert!((z.exp().conj() - z.conj().exp()).abs() < 1e-15, "conj exp");
-        // |exp(z)| = exp(x) and arg(exp(z)) = y, for growing and decaying z
-        for z in [Complex::new(0.3, 0.7), Complex::new(-2.0, 1.1)] {
-            let e = z.exp();
-            assert!((e.abs() - z.re.exp()).abs() < 1e-15, "exp modulus of {z}");
-            assert!((e.arg() - z.im).abs() < 1e-15, "exp argument of {z}");
-        }
-        // exp(i pi) = -1
-        let euler = (Complex::I * PI).exp() + Complex::ONE;
-        assert!(euler.abs() < 1e-15, "exp(i pi) + 1 = {euler}");
-    }
-
     /// The `Display` form `re +/- im i` and the `Debug` form.
     #[test]
     fn display_and_debug() {
@@ -315,6 +298,23 @@ mod tests {
         assert!(!s.re.is_sign_negative() && s.im.is_sign_negative());
         let s = Complex::ZERO.sqrt();
         assert!(!s.re.is_sign_negative() && !s.im.is_sign_negative());
+    }
+
+    /// Conjugation commutes with `exp`; modulus and argument of `exp(z)`;
+    /// Euler's identity `exp(i pi) = -1`.
+    #[test]
+    fn exp_modulus_and_argument() {
+        let z = Complex::new(0.3, 0.7);
+        assert!((z.exp().conj() - z.conj().exp()).abs() < 1e-15, "conj exp");
+        // |exp(z)| = exp(x) and arg(exp(z)) = y, for growing and decaying z
+        for z in [Complex::new(0.3, 0.7), Complex::new(-2.0, 1.1)] {
+            let e = z.exp();
+            assert!((e.abs() - z.re.exp()).abs() < 1e-15, "exp modulus of {z}");
+            assert!((e.arg() - z.im).abs() < 1e-15, "exp argument of {z}");
+        }
+        // exp(i pi) = -1
+        let euler = (Complex::I * PI).exp() + Complex::ONE;
+        assert!(euler.abs() < 1e-15, "exp(i pi) + 1 = {euler}");
     }
 
     /// Near the origin `exp_m1` is the argument itself to second order, and
