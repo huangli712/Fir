@@ -49,6 +49,13 @@ impl TempFile {
     }
 }
 
+impl AsRef<Path> for TempFile {
+    /// The path of the file.
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
 impl Drop for TempFile {
     /// Removes the file; a failing removal is ignored.
     fn drop(&mut self) {
@@ -62,13 +69,6 @@ impl Deref for TempFile {
 
     /// The path of the file.
     fn deref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl AsRef<Path> for TempFile {
-    /// The path of the file.
-    fn as_ref(&self) -> &Path {
         &self.0
     }
 }
