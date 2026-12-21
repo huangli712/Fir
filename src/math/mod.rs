@@ -16,6 +16,7 @@ mod lorentzian;
 mod maxabs;
 mod minmax;
 mod nanmax;
+mod pade;
 mod quadrature;
 mod trapezoid;
 
@@ -32,5 +33,6 @@ pub use maxabs::{max_abs, max_abs_diff, max_abs_diff_real};
 pub use maxabs::{max_abs_diff_rel, max_abs_real};
 pub use minmax::{argmax, argmin};
 pub use nanmax::nan_max;
+pub use pade::{pade_coefficients, pade_evaluate};
 pub use quadrature::{gauss_legendre, gauss_legendre_on};
 pub use trapezoid::trapezoid;
