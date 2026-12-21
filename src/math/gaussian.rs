@@ -56,7 +56,7 @@ mod tests {
     }
 
     /// The integral over twelve standard deviations on each side is one,
-    /// by the Gauss–Legendre rule.
+    /// by the Gauss-Legendre rule.
     #[test]
     fn gaussian_integrates_to_one() {
         for (x0, sigma) in [(0.75, 0.4), (-3.0, 2.0)] {
