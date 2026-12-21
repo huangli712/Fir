@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160">
+  <title>Fir</title>
+  <defs>
+    <linearGradient id="n1" gradientUnits="userSpaceOnUse" x1="59" y1="104" x2="13" y2="76">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#C25942"/>
+    </linearGradient>
+    <linearGradient id="n2" gradientUnits="userSpaceOnUse" x1="61" y1="96" x2="108" y2="62">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#C25942"/>
+    </linearGradient>
+    <linearGradient id="n3" gradientUnits="userSpaceOnUse" x1="61" y1="78" x2="24" y2="46">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#D96C54"/>
+    </linearGradient>
+    <linearGradient id="n4" gradientUnits="userSpaceOnUse" x1="63" y1="70" x2="99" y2="34">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#D96C54"/>
+    </linearGradient>
+    <linearGradient id="n5" gradientUnits="userSpaceOnUse" x1="63" y1="52" x2="40" y2="24">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#E67E63"/>
+    </linearGradient>
+    <linearGradient id="n6" gradientUnits="userSpaceOnUse" x1="65" y1="46" x2="88" y2="16">
+      <stop offset="0" stop-color="#974330"/>
+      <stop offset="1" stop-color="#E67E63"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="160" fill="#FFFFFF"/>
+  <g transform="translate(40.44,6.38) scale(1.06) rotate(-16 62 70)">
+    <path d="M 59 132 C 58 98 62 58 69 8" fill="none" stroke="#974330" stroke-width="8.2" stroke-linecap="round"/>
+    <g fill="none" stroke-width="7.8" stroke-linecap="round">
+      <path d="M 59 104 Q 38 86 13 76" stroke="url(#n1)"/>
+      <path d="M 61 96 Q 84 79 108 62" stroke="url(#n2)"/>
+      <path d="M 61 78 Q 44 59 24 46" stroke="url(#n3)"/>
+      <path d="M 63 70 Q 79 50 99 34" stroke="url(#n4)"/>
+      <path d="M 63 52 Q 52 36 40 24" stroke="url(#n5)"/>
+      <path d="M 65 46 Q 75 28 88 16" stroke="url(#n6)"/>
+    </g>
+  </g>
+  <g transform="translate(183.84,119) scale(0.10951,-0.10951)">
+    <path d="M85 0H200V300H507V399H200V595H538V694H85Z" fill="#1A1D1B"/>
+    <g transform="translate(589,0)">
+      <path d="M76 0H188V485H76Z" fill="#1A1D1B"/>
+      <circle cx="133" cy="655.65" r="56.62" fill="#E2795C"/>
+    </g>
+    <g transform="translate(867,0)">
+      <path d="M85 0H199V595H320C407 595 458 551 458 477C458 405 414 363 334 363H161V267H319C472 267 575 361 575 495C575 621 483 694 334 694H85Z" fill="#1A1D1B"/>
+      <path d="M482 0H618L427 317H300Z" fill="#1A1D1B"/>
+    </g>
+  </g>
+</svg>
