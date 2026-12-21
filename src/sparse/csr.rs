@@ -254,9 +254,8 @@ impl Csr {
 mod tests {
     use super::*;
 
-    use crate::rng::Xorshift64;
+    use crate::rng::{Xorshift64, Rng};
 
-    use crate::rng::Rng;
     use crate::testing::{assert_close, assert_close_complex_slices, assert_close_mat};
 
     /// A random list of `nnz` `(row, column, value)` triples of a
