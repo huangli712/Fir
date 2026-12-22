@@ -429,7 +429,8 @@ mod tests {
                 &mut states,
                 &mut vec![(); threads],
                 |start, chunk, _| {
-                    for item in chunk.iter_mut() {
+                    for (offset, item) in chunk.iter_mut().enumerate() {
+                        let i = start + offset;
                         for_fixed_chunks_with(
                             threads,
                             item,
@@ -439,7 +440,7 @@ mod tests {
                                 // its inner jobs
                                 sleep(Duration::from_micros(100));
                                 for x in part.iter_mut() {
-                                    *x = start + j + 1;
+                                    *x = i + j + 1;
                                 }
                             },
                         );
