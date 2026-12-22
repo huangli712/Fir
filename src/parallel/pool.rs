@@ -7,6 +7,9 @@
 
 #![allow(unsafe_code)]
 
+use std::mem;
+use std::thread;
+
 use std::any::Any;
 use std::collections::VecDeque;
 use std::panic::AssertUnwindSafe;
@@ -14,13 +17,21 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, Once, PoisonError};
 use std::thread::Thread;
 
-use std::mem;
 use std::panic::{catch_unwind, resume_unwind};
-use std::thread;
 
 /// A job of the pool: a closure that may borrow the data of its submitter,
 /// which waits for the job before it returns.
 type Job = Box<dyn FnOnce() + Send + 'static>;
+
+/// The pool of the process: its threads are started by the first loop that
+/// needs more than one worker and never stop.
+static POOL: Pool = Pool {
+    queue: Mutex::new(VecDeque::new()),
+    ready: Condvar::new(),
+};
+
+/// Whether the threads of the pool have been started.
+static STARTED: Once = Once::new();
 
 /// A job in the queue: the closure and the submission it belongs to.
 struct Queued {
@@ -41,15 +52,15 @@ struct Pool {
     ready: Condvar,
 }
 
-/// The pool of the process: its threads are started by the first loop that
-/// needs more than one worker and never stop.
-static POOL: Pool = Pool {
-    queue: Mutex::new(VecDeque::new()),
-    ready: Condvar::new(),
-};
-
-/// Whether the threads of the pool have been started.
-static STARTED: Once = Once::new();
+impl Pool {
+    /// Takes the first job of the queue, if there is one.
+    fn take(&self) -> Option<Queued> {
+        self.queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .pop_front()
+    }
+}
 
 /// What the submitter of jobs holds until they have finished.
 struct Ticket {
@@ -63,9 +74,63 @@ struct Ticket {
     panic: Mutex<Option<Box<dyn Any + Send>>>,
 }
 
+impl Ticket {
+    /// Counts the job as finished and wakes the submitter when it was the
+    /// last, keeping the panic of the job for it.
+    ///
+    /// `outcome` is what the job returned: its panic, or nothing.
+    fn finish(&self, outcome: Result<(), Box<dyn Any + Send>>) {
+        if let Err(payload) = outcome {
+            let mut panic = self.panic.lock().unwrap_or_else(PoisonError::into_inner);
+            if panic.is_none() {
+                *panic = Some(payload);
+            }
+        }
+        if self.left.fetch_sub(1, Ordering::AcqRel) == 1 {
+            self.thread.unpark();
+        }
+    }
+}
+
 /// The submission of a caller: its drop waits for the jobs, so that they
 /// never outlive the data they borrow, whatever the caller does.
 struct Waiting(Arc<Ticket>);
+
+impl Waiting {
+    /// Waits for the jobs and resumes the panic of one of them.
+    fn wait(&self) {
+        self.join();
+        let payload = self
+            .0
+            .panic
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(payload) = payload {
+            resume_unwind(payload);
+        }
+    }
+
+    /// Waits for the jobs, taking the jobs of the queue meanwhile.
+    fn join(&self) {
+        let ticket = &self.0;
+        while ticket.left.load(Ordering::Acquire) != 0 {
+            // parks only when the queue is empty: a job pushed meanwhile
+            // is taken by the thread that pushed it, or by a thread of the
+            // pool, woken by the push
+            match POOL.take() {
+                Some(job) => execute(job),
+                None => thread::park(),
+            }
+        }
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        self.join();
+    }
+}
 
 /// Runs `own` on the calling thread and the closures `jobs` on the pool,
 /// and returns once every job has finished.
@@ -153,69 +218,5 @@ fn next_job() -> Queued {
             .ready
             .wait(queue)
             .unwrap_or_else(PoisonError::into_inner);
-    }
-}
-
-impl Pool {
-    /// Takes the first job of the queue, if there is one.
-    fn take(&self) -> Option<Queued> {
-        self.queue
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .pop_front()
-    }
-}
-
-impl Ticket {
-    /// Counts the job as finished and wakes the submitter when it was the
-    /// last, keeping the panic of the job for it.
-    ///
-    /// `outcome` is what the job returned: its panic, or nothing.
-    fn finish(&self, outcome: Result<(), Box<dyn Any + Send>>) {
-        if let Err(payload) = outcome {
-            let mut panic = self.panic.lock().unwrap_or_else(PoisonError::into_inner);
-            if panic.is_none() {
-                *panic = Some(payload);
-            }
-        }
-        if self.left.fetch_sub(1, Ordering::AcqRel) == 1 {
-            self.thread.unpark();
-        }
-    }
-}
-
-impl Waiting {
-    /// Waits for the jobs and resumes the panic of one of them.
-    fn wait(&self) {
-        self.join();
-        let payload = self
-            .0
-            .panic
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
-        if let Some(payload) = payload {
-            resume_unwind(payload);
-        }
-    }
-
-    /// Waits for the jobs, taking the jobs of the queue meanwhile.
-    fn join(&self) {
-        let ticket = &self.0;
-        while ticket.left.load(Ordering::Acquire) != 0 {
-            // parks only when the queue is empty: a job pushed meanwhile
-            // is taken by the thread that pushed it, or by a thread of the
-            // pool, woken by the push
-            match POOL.take() {
-                Some(job) => execute(job),
-                None => thread::park(),
-            }
-        }
-    }
-}
-
-impl Drop for Waiting {
-    fn drop(&mut self) {
-        self.join();
     }
 }
