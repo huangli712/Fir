@@ -75,7 +75,7 @@ pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
 
     let mut w: Vec<f64> = (0..n).map(|i| work.get(i, i).re).collect();
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| w[i].partial_cmp(&w[j]).unwrap());
+    order.sort_by(|&i, &j| w[i].total_cmp(&w[j]));
     let w_sorted: Vec<f64> = order.iter().map(|&i| w[i]).collect();
     // Reorder eigenvector columns.
     let mut v_sorted = DenseMat::zeros(n);
