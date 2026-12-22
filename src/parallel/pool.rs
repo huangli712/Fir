@@ -7,17 +7,16 @@
 
 #![allow(unsafe_code)]
 
-use std::mem;
-use std::thread;
-
 use std::any::Any;
 use std::collections::VecDeque;
 use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, Once, PoisonError};
-use std::thread::Thread;
+use std::thread::{Builder, Thread};
 
+use std::mem::transmute;
 use std::panic::{catch_unwind, resume_unwind};
+use std::thread::{available_parallelism, current, park};
 
 /// A job of the pool: a closure that may borrow the data of its submitter,
 /// which waits for the job before it returns.
@@ -120,7 +119,7 @@ impl Waiting {
             // pool, woken by the push
             match POOL.take() {
                 Some(job) => execute(job),
-                None => thread::park(),
+                None => park(),
             }
         }
     }
@@ -154,7 +153,7 @@ fn submit<'a>(jobs: Vec<Box<dyn FnOnce() + Send + 'a>>) -> Arc<Ticket> {
     STARTED.call_once(start);
     let ticket = Arc::new(Ticket {
         left: AtomicUsize::new(jobs.len()),
-        thread: thread::current(),
+        thread: current(),
         panic: Mutex::new(None),
     });
     let mut queue = POOL.queue.lock().unwrap_or_else(PoisonError::into_inner);
@@ -164,7 +163,7 @@ fn submit<'a>(jobs: Vec<Box<dyn FnOnce() + Send + 'a>>) -> Arc<Ticket> {
         // `left` has reached zero, which happens in `execute` after the
         // closure and its captures are dropped: no borrowed data is
         // touched after the wait.
-        let run = unsafe { mem::transmute::<Box<dyn FnOnce() + Send + 'a>, Job>(run) };
+        let run = unsafe { transmute::<Box<dyn FnOnce() + Send + 'a>, Job>(run) };
         queue.push_back(Queued {
             run,
             ticket: Arc::clone(&ticket),
@@ -177,13 +176,11 @@ fn submit<'a>(jobs: Vec<Box<dyn FnOnce() + Send + 'a>>) -> Arc<Ticket> {
 
 /// Starts the threads of the pool, one per available processor.
 fn start() {
-    let threads = thread::available_parallelism().map_or(1, usize::from);
+    let threads = available_parallelism().map_or(1, usize::from);
     for i in 0..threads {
         // a thread that fails to start leaves a smaller pool: the jobs
         // still run, on the threads left and on the submitters
-        let _ = thread::Builder::new()
-            .name(format!("fir-pool-{i}"))
-            .spawn(worker);
+        let _ = Builder::new().name(format!("fir-pool-{i}")).spawn(worker);
     }
 }
 
