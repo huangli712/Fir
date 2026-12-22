@@ -6,10 +6,14 @@
 //
 
 mod chunk;
+mod fixed;
+mod panics;
+mod partition;
 mod pool;
 mod shard;
 
 pub use shard::Shard;
 
-pub use chunk::{chunks, for_chunks, for_chunks_with, for_fixed_chunks_with};
-pub use chunk::{n_workers, try_for_chunks_with};
+pub use chunk::{for_chunks, for_chunks_with, try_for_chunks_with};
+pub use fixed::for_fixed_chunks_with;
+pub use partition::{chunks, n_workers};
