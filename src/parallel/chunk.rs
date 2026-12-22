@@ -5,59 +5,21 @@
 // Purpose : the parallel loop over the chunks of a slice
 //
 
-use std::any::Any;
 use std::ops::Range;
-use std::panic::AssertUnwindSafe;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use std::panic::{catch_unwind, resume_unwind};
+use std::panic::resume_unwind;
 
+use crate::parallel::panics::Panics;
+
+use crate::parallel::panics::step;
+use crate::parallel::partition::{n_workers, partition};
 use crate::parallel::pool::run;
 
 /// The chunks a loop of the queue form cuts per worker: the workers take
 /// them as they become free, so the longest worker exceeds the mean by
 /// less than one chunk.
 const CHUNKS_PER_WORKER: usize = 8;
-
-/// The number of workers of a loop over `len` items: the smallest of
-/// `threads` and `len`, and at least one.
-///
-/// `threads` is the number of the threads the loop may use and `len` the
-/// number of the items.
-pub fn n_workers(threads: usize, len: usize) -> usize {
-    threads.max(1).min(len.max(1))
-}
-
-/// The contiguous chunks of `0..len`, one per worker: the first
-/// `len mod n` carry one item more, with `n` the number of workers.
-///
-/// `threads` is the number of the threads the loop may use and `len` the
-/// number of the items.
-pub fn chunks(threads: usize, len: usize) -> Vec<Range<usize>> {
-    partition(n_workers(threads, len), len)
-}
-
-/// The chunks the workers of the queue form pull from:
-/// `CHUNKS_PER_WORKER` per worker, at most one per item.
-fn pulled(threads: usize, len: usize) -> Vec<Range<usize>> {
-    partition(CHUNKS_PER_WORKER * n_workers(threads, len), len)
-}
-
-/// The contiguous chunks of `0..len`, `n` of them: the first `len mod n`
-/// carry one item more.
-fn partition(n: usize, len: usize) -> Vec<Range<usize>> {
-    let n = n.max(1).min(len.max(1));
-    let (size, more) = (len / n, len % n);
-    let mut start = 0;
-    (0..n)
-        .map(|i| {
-            let s = size + usize::from(i < more);
-            let r = start..start + s;
-            start += s;
-            r
-        })
-        .collect()
-}
 
 /// The chunks of `ranges` in `states` on a queue, the first of them on
 /// the top: disjoint borrowings of the items, handed out one at a time.
@@ -72,50 +34,10 @@ fn queue_of<'a, T>(ranges: &[Range<usize>], states: &'a mut [T]) -> Vec<(usize, 
     queue
 }
 
-/// The panic of the first chunk that panicked in the order of the items,
-/// for the caller to resume once every chunk has run.
-#[derive(Default)]
-struct Panics(Mutex<Option<(usize, Box<dyn Any + Send>)>>);
-
-impl Panics {
-    /// Keeps the panic of the chunk at `start`, unless a chunk before it
-    /// panicked already.
-    ///
-    /// `start` is the first item of the chunk and `payload` its panic.
-    fn keep(&self, start: usize, payload: Box<dyn Any + Send>) {
-        let mut first = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if first.as_ref().is_none_or(|(s, _)| start < *s) {
-            *first = Some((start, payload));
-        }
-    }
-
-    /// Takes the panic kept, if a chunk panicked.
-    fn take(&self) -> Option<Box<dyn Any + Send>> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take()
-            .map(|(_, payload)| payload)
-    }
-}
-
-/// Runs the closure on one chunk, and returns whether it panicked: the
-/// panic goes to `panics`.
-///
-/// `f` is the closure, `start` the first item of the chunk, `chunk` the
-/// part of `states` that starts there, `workspace` the workspace of the
-/// worker and `panics` where the panic goes.
-fn step<F, T, W>(f: &F, start: usize, chunk: &mut [T], workspace: &mut W, panics: &Panics) -> bool
-where
-    F: Fn(usize, &mut [T], &mut W),
-{
-    match catch_unwind(AssertUnwindSafe(|| f(start, chunk, workspace))) {
-        Ok(()) => false,
-        Err(payload) => {
-            panics.keep(start, payload);
-            true
-        }
-    }
+/// The chunks the workers of the queue form pull from:
+/// `CHUNKS_PER_WORKER` per worker, at most one per item.
+fn pulled(threads: usize, len: usize) -> Vec<Range<usize>> {
+    partition(CHUNKS_PER_WORKER * n_workers(threads, len), len)
 }
 
 /// The loop of a worker: the chunks of the queue until it is empty, each
@@ -245,88 +167,20 @@ pub fn for_chunks<T: Send>(
     });
 }
 
-/// The fixed form of [`for_chunks_with`]: the chunks are those of
-/// [`chunks`], one per worker, each with the workspace of the index of
-/// the chunk.
-///
-/// `threads` is the number of the threads the loop may use, `states` the
-/// items of the loop, `workspaces` one workspace per chunk and `f` the
-/// closure. For a loop whose closure builds, once per call, an object
-/// that every item of its chunk reads: the build is paid per chunk, so
-/// the chunks are not cut finer. A single chunk runs inline, without a
-/// thread. Otherwise the chunks run on the threads of a pool shared by
-/// the whole process and, meanwhile, on the calling thread.
-///
-/// # Panics
-///
-/// Panics when `workspaces` holds fewer than `n_workers(threads,
-/// states.len())` elements. The panic of a chunk is resumed here once
-/// every chunk has run: the one of the first chunk in the order of the
-/// items when several panicked.
-pub fn for_fixed_chunks_with<T: Send, W: Send>(
-    threads: usize,
-    states: &mut [T],
-    workspaces: &mut [W],
-    f: impl Fn(usize, &mut [T], &mut W) + Sync + Send,
-) {
-    let ranges = chunks(threads, states.len());
-    assert!(
-        workspaces.len() >= ranges.len(),
-        "for_fixed_chunks_with: one workspace per chunk"
-    );
-    let workspaces = &mut workspaces[..ranges.len()];
-    if ranges.len() == 1 {
-        f(0, states, &mut workspaces[0]);
-        return;
-    }
-    let f = &f;
-    let panics = Panics::default();
-    let mut rest = states;
-    let mut workspaces = workspaces.chunks_mut(1);
-    let mut jobs = Vec::with_capacity(ranges.len());
-    for range in &ranges {
-        let (chunk, tail) = rest.split_at_mut(range.len());
-        rest = tail;
-        let w = &mut workspaces.next().expect("one workspace per chunk")[0];
-        let (start, f, panics) = (range.start, f, &panics);
-        jobs.push(Box::new(move || {
-            step(f, start, chunk, w, panics);
-        }) as Box<dyn FnOnce() + Send + '_>);
-    }
-    run(jobs, || {});
-    if let Some(payload) = panics.take() {
-        resume_unwind(payload);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     use std::collections::HashSet;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
-    use std::thread;
+    use std::thread::{available_parallelism, scope, sleep, spawn};
     use std::time::Duration;
 
-    /// The fixed chunks cover `0..len` without overlap, in order, with
-    /// sizes differing by one at most.
-    #[test]
-    fn chunks_partition() {
-        for (threads, len) in [(1, 1), (1, 7), (4, 7), (4, 4), (4, 3), (4, 1), (8, 0)] {
-            let ranges = chunks(threads, len);
-            assert_eq!(ranges.len(), n_workers(threads, len));
-            let mut next = 0;
-            for r in &ranges {
-                assert_eq!(r.start, next);
-                assert!(r.len() >= len / ranges.len());
-                next = r.end;
-            }
-            assert_eq!(next, len);
-        }
-        assert_eq!(chunks(4, 11), [0..3, 3..6, 6..9, 9..11]);
-    }
+    use crate::parallel::fixed::for_fixed_chunks_with;
+    use crate::parallel::partition::chunks;
 
     /// The pulled chunks are `CHUNKS_PER_WORKER` per worker, at most one
     /// per item, and cover `0..len` in the same way.
@@ -355,16 +209,6 @@ mod tests {
             }
             assert_eq!(next, len);
         }
-    }
-
-    /// The number of workers is at least one and at most the number of
-    /// the items.
-    #[test]
-    fn n_workers_bounds() {
-        assert_eq!(n_workers(0, 0), 1);
-        assert_eq!(n_workers(0, 10), 1);
-        assert_eq!(n_workers(4, 2), 2);
-        assert_eq!(n_workers(4, 9), 4);
     }
 
     /// The fallible loop returns the failure of the first failing chunk
@@ -506,7 +350,7 @@ mod tests {
         let mut one = vec![(); 1];
         for_chunks_with(1, &mut reference, &mut one, |start, chunk, _| {
             for (offset, x) in chunk.iter_mut().enumerate() {
-                std::thread::sleep(Duration::from_millis(work(start + offset) as u64));
+                sleep(Duration::from_millis(work(start + offset) as u64));
                 *x = (start + offset) * (start + offset);
             }
         });
@@ -515,7 +359,7 @@ mod tests {
             let mut workspaces = vec![(); n_workers(threads, len)];
             for_chunks_with(threads, &mut states, &mut workspaces, |start, chunk, _| {
                 for (offset, x) in chunk.iter_mut().enumerate() {
-                    std::thread::sleep(Duration::from_millis(work(start + offset) as u64));
+                    sleep(Duration::from_millis(work(start + offset) as u64));
                     *x = (start + offset) * (start + offset);
                 }
             });
@@ -532,55 +376,13 @@ mod tests {
         for_chunks_with(4, &mut states, &mut workspaces, |_, _, _| {});
     }
 
-    /// The fixed form gives every chunk the workspace of its index, and
-    /// the start index is the first item of the chunk.
-    #[test]
-    fn for_fixed_chunks_with_gives_a_chunk_its_workspace() {
-        let len = 23;
-        for threads in [1, 2, 4] {
-            let mut states = vec![0usize; len];
-            let mut workspaces: Vec<Vec<usize>> =
-                (0..n_workers(threads, len)).map(|i| vec![i]).collect();
-            for_fixed_chunks_with(threads, &mut states, &mut workspaces, |start, chunk, w| {
-                for (offset, x) in chunk.iter_mut().enumerate() {
-                    *x = w[0] + 1;
-                    w.push(start + offset);
-                }
-            });
-            let mut all = HashSet::new();
-            for (i, w) in workspaces.iter().enumerate() {
-                assert_eq!(w[0], i);
-                for &x in &w[1..] {
-                    assert!(all.insert(x), "{x} written twice");
-                }
-            }
-            assert_eq!(all.len(), len);
-            for (i, &x) in states.iter().enumerate() {
-                let owner = chunks(threads, len)
-                    .iter()
-                    .position(|r| r.contains(&i))
-                    .unwrap();
-                assert_eq!(x, owner + 1);
-            }
-        }
-    }
-
-    /// Fewer workspaces than chunks is rejected, by the fixed form.
-    #[test]
-    #[should_panic(expected = "for_fixed_chunks_with: one workspace per chunk")]
-    fn for_fixed_chunks_with_without_a_workspace_per_chunk_panics() {
-        let mut states = vec![0usize; 8];
-        let mut workspaces = vec![(); 1];
-        for_fixed_chunks_with(4, &mut states, &mut workspaces, |_, _, _| {});
-    }
-
     /// A loop nested in every chunk of a loop, itself nested in the fixed
     /// form, completes: the jobs of the inner loops run on the threads
     /// that wait for them.
     #[test]
     fn nested_loops_complete() {
         let (done, wait) = mpsc::channel();
-        thread::spawn(move || {
+        spawn(move || {
             let mut states = vec![vec![vec![0usize; 5]; 18]; 324];
             for_chunks_with(18, &mut states, &mut [(); 18], |start, outer, _| {
                 for (offset, inner) in outer.iter_mut().enumerate() {
@@ -617,8 +419,8 @@ mod tests {
     #[test]
     fn nested_loops_complete_when_the_pool_is_full() {
         let (done, wait) = mpsc::channel();
-        thread::spawn(move || {
-            let threads = thread::available_parallelism().map_or(1, usize::from);
+        spawn(move || {
+            let threads = available_parallelism().map_or(1, usize::from);
             let mut states = vec![vec![0usize; threads]; 8 * threads];
             for_chunks_with(
                 threads,
@@ -633,7 +435,7 @@ mod tests {
                             |j, part, _| {
                                 // the sleep keeps every outer job waiting for
                                 // its inner jobs
-                                std::thread::sleep(Duration::from_micros(100));
+                                sleep(Duration::from_micros(100));
                                 for x in part.iter_mut() {
                                     *x = start + j + 1;
                                 }
@@ -664,7 +466,7 @@ mod tests {
             let measure = |start: usize, chunk: &mut [usize]| {
                 let now = active.fetch_add(1, Ordering::SeqCst) + 1;
                 peak.fetch_max(now, Ordering::SeqCst);
-                std::thread::sleep(Duration::from_micros(50));
+                sleep(Duration::from_micros(50));
                 for (n, x) in chunk.iter_mut().enumerate() {
                     *x = start + n + 1;
                 }
@@ -705,7 +507,7 @@ mod tests {
         let result = catch_unwind(AssertUnwindSafe(|| {
             for_chunks(18, &mut states, |start, chunk| {
                 ran.fetch_add(1, Ordering::SeqCst);
-                std::thread::sleep(Duration::from_micros(50));
+                sleep(Duration::from_micros(50));
                 if start == boom {
                     panic!("boom");
                 }
@@ -828,7 +630,7 @@ mod tests {
     /// every item written.
     #[test]
     fn many_callers_get_their_items_written() {
-        thread::scope(|s| {
+        scope(|s| {
             for caller in 0..32 {
                 s.spawn(move || {
                     for _ in 0..100 {
