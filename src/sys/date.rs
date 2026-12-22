@@ -9,17 +9,13 @@ use std::time::SystemTime;
 
 use std::time::UNIX_EPOCH;
 
-/// The date of today in UTC as `YYYYMMDD`.
-///
-/// # Panics
-///
-/// Panics when the clock is before the unix epoch.
+/// The date of today in UTC as `YYYYMMDD`, or `unknown` when the clock is
+/// before the unix epoch.
 pub fn date_stamp() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("clock")
-        .as_secs();
-    date_stamp_from_unix(secs)
+    match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(since) => date_stamp_from_unix(since.as_secs()),
+        Err(_) => "unknown".to_string(),
+    }
 }
 
 /// The date of the unix time `secs` in UTC as `YYYYMMDD`.
