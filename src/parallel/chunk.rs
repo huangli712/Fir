@@ -172,12 +172,14 @@ mod tests {
     use super::*;
 
     use std::collections::HashSet;
-    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use std::panic::AssertUnwindSafe;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
-    use std::thread::{available_parallelism, scope, sleep, spawn};
     use std::time::Duration;
+
+    use std::panic::catch_unwind;
+    use std::thread::{available_parallelism, scope, sleep, spawn};
 
     use crate::parallel::fixed::for_fixed_chunks_with;
     use crate::parallel::partition::chunks;
