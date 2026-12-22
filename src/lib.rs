@@ -30,7 +30,7 @@
 //! * benchmark environment information (`sys`)
 //!
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 /// Integer combinatorics: binomial coefficients, gcd and lcm, permutation
 /// signs and disjoint sets.
