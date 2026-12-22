@@ -6,6 +6,7 @@
 //
 
 mod chunk;
+mod pool;
 mod shard;
 
 pub use shard::Shard;
