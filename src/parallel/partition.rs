@@ -48,7 +48,7 @@ mod tests {
     /// The fixed chunks cover `0..len` without overlap, in order, with
     /// sizes differing by one at most.
     #[test]
-    fn chunks_partition() {
+    fn chunks_cover_the_items_without_overlap() {
         for (threads, len) in [(1, 1), (1, 7), (4, 7), (4, 4), (4, 3), (4, 1), (8, 0)] {
             let ranges = chunks(threads, len);
             assert_eq!(ranges.len(), n_workers(threads, len));
@@ -66,7 +66,7 @@ mod tests {
     /// The number of workers is at least one and at most the number of
     /// the items.
     #[test]
-    fn n_workers_bounds() {
+    fn n_workers_stays_between_one_and_the_number_of_items() {
         assert_eq!(n_workers(0, 0), 1);
         assert_eq!(n_workers(0, 10), 1);
         assert_eq!(n_workers(4, 2), 2);

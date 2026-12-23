@@ -97,14 +97,14 @@ mod tests {
     /// A calculation without shards is rejected.
     #[test]
     #[should_panic(expected = "Shard::new: a sharded calculation needs at least one shard")]
-    fn zero_shards_panic() {
+    fn new_with_zero_shards_panics() {
         Shard::new(0, 0);
     }
 
     /// A shard beyond the list of shards is rejected.
     #[test]
     #[should_panic(expected = "Shard::new: the shard 2 is not below the number 2 of shards")]
-    fn index_beyond_the_shards_panics() {
+    fn new_with_an_index_beyond_the_shards_panics() {
         Shard::new(2, 2);
     }
 }

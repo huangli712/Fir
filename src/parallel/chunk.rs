@@ -187,7 +187,7 @@ mod tests {
     /// The pulled chunks are `CHUNKS_PER_WORKER` per worker, at most one
     /// per item, and cover `0..len` in the same way.
     #[test]
-    fn pulled_chunks_partition() {
+    fn pulled_chunks_are_one_per_worker_and_cover_every_item() {
         for (threads, len) in [
             (1, 1),
             (1, 7),
