@@ -1,6 +1,6 @@
 //
 // Project : Fir (西湖)
-// File    : src/testing/dense.rs
+// File    : src/testing/matrix.rs
 // Author  : Li Huang (email: huangli at caep.cn)
 // Purpose : closeness predicates and assertions for dense matrices
 //
