@@ -110,7 +110,7 @@ mod tests {
 
     /// A constant right-hand side is integrated exactly.
     #[test]
-    fn exact_for_a_constant_rhs() {
+    fn runge_kutta4_integrates_a_constant_rhs_exactly() {
         let c = Complex::new(1.0, -2.0);
         let y0 = [
             Complex::new(0.5, 0.0),
@@ -129,7 +129,7 @@ mod tests {
     /// The error of the rotation `y' = i y` shrinks by the fourth-order
     /// factor when the step is halved.
     #[test]
-    fn fourth_order_on_a_rotation() {
+    fn runge_kutta4_is_fourth_order_on_a_rotation() {
         let i = Complex::new(0.0, 1.0);
         let integrate = |h: f64| -> Complex {
             let steps = (1.0 / h) as usize;
@@ -153,7 +153,7 @@ mod tests {
 
     /// Bit for bit the reference arithmetic on a fixed right-hand side.
     #[test]
-    fn matches_the_loop_reference() {
+    fn runge_kutta4_matches_the_loop_reference() {
         let f = |t: f64, y: &[Complex]| -> Vec<Complex> {
             vec![
                 Complex::new(t, 0.0),
@@ -189,7 +189,7 @@ mod tests {
     /// The right-hand side is called four times, at `t`, `t + h / 2`,
     /// `t + h / 2` and `t + h`.
     #[test]
-    fn calls_the_rhs_four_times() {
+    fn runge_kutta4_calls_the_rhs_four_times() {
         let calls = Cell::new(0u32);
         let mut seen = Cell::new([0.0f64; 4]);
         let mut y = [Complex::ONE];
@@ -214,7 +214,7 @@ mod tests {
     /// A state of the wrong length is rejected.
     #[test]
     #[should_panic(expected = "RungeKutta4::step: state length mismatch")]
-    fn length_mismatch_panics() {
+    fn runge_kutta4_step_length_mismatch_panics() {
         let mut y = [Complex::ONE];
         RungeKutta4::new(2).step(|_t, _y, _dy| {}, 0.0, &mut y, 0.1);
     }
@@ -222,7 +222,7 @@ mod tests {
     /// A state without components is rejected.
     #[test]
     #[should_panic(expected = "RungeKutta4::new: dim must be positive")]
-    fn zero_dim_panics() {
+    fn runge_kutta4_new_zero_dim_panics() {
         RungeKutta4::new(0);
     }
 }
