@@ -464,7 +464,7 @@ mod tests {
 
     /// Root keys and nested headers land in their tables.
     #[test]
-    fn headers_nested_headers_and_root_keys() {
+    fn parse_puts_root_keys_and_nested_headers_in_their_tables() {
         let text = "root = 1\n[a]\nx = 2\n[a.b]\ny = 3\n";
         assert_eq!(value_of(text, &["root"]), Value::Integer(1));
         assert_eq!(value_of(text, &["a", "x"]), Value::Integer(2));
@@ -473,7 +473,7 @@ mod tests {
 
     /// A sub-table header may precede the header of its parent.
     #[test]
-    fn sub_table_before_its_parent_is_allowed() {
+    fn parse_allows_a_sub_table_before_its_parent() {
         let text = "[a.b]\nx = 1\n[a]\ny = 2\n";
         assert_eq!(value_of(text, &["a", "b", "x"]), Value::Integer(1));
         assert_eq!(value_of(text, &["a", "y"]), Value::Integer(2));
@@ -482,7 +482,7 @@ mod tests {
 
     /// Dotted keys build nested tables of `DottedKey` origin.
     #[test]
-    fn dotted_keys_build_nested_tables() {
+    fn parse_builds_nested_tables_from_dotted_keys() {
         let text = "a.b.c = 1\na.b.d = 2\na.e = 3\n";
         assert_eq!(value_of(text, &["a", "b", "c"]), Value::Integer(1));
         assert_eq!(value_of(text, &["a", "b", "d"]), Value::Integer(2));
@@ -492,7 +492,7 @@ mod tests {
 
     /// A dotted key inside a header builds its table below the header.
     #[test]
-    fn dotted_key_inside_a_header() {
+    fn parse_builds_the_table_of_a_dotted_key_below_its_header() {
         let text = "[t]\na.b = 1\n";
         assert_eq!(value_of(text, &["t", "a", "b"]), Value::Integer(1));
         assert_eq!(table_of(text, &["t", "a"]).origin, Origin::DottedKey);
@@ -501,7 +501,7 @@ mod tests {
     /// Leading, trailing and indented comments are skipped; a hash inside a
     /// string stays.
     #[test]
-    fn comments_everywhere() {
+    fn parse_skips_comments_everywhere() {
         let text = "# lead\na = 1 # trailing\n\t# indented\nb = \"x#y\"  # hash inside string\n";
         assert_eq!(value_of(text, &["a"]), Value::Integer(1));
         assert_eq!(value_of(text, &["b"]), Value::String("x#y".to_string()));
@@ -509,7 +509,7 @@ mod tests {
 
     /// The basic string escapes are decoded.
     #[test]
-    fn basic_string_escapes() {
+    fn parse_decodes_the_basic_string_escapes() {
         let text = r#"s = "a\\b\"c\nd\te\rf""#;
         assert_eq!(
             value_of(text, &["s"]),
@@ -519,7 +519,7 @@ mod tests {
 
     /// Integers, with their sign, parse up to the `i64` bounds.
     #[test]
-    fn integers() {
+    fn parse_integers_up_to_the_i64_bounds() {
         let cases = [
             ("0", 0),
             ("-0", 0),
@@ -537,7 +537,7 @@ mod tests {
 
     /// Floats parse in every decimal and exponent spelling.
     #[test]
-    fn floats() {
+    fn parse_floats_in_every_spelling() {
         let cases = [
             ("1.0", 1.0),
             ("-2.5", -2.5),
@@ -559,7 +559,7 @@ mod tests {
 
     /// `true` and `false` parse.
     #[test]
-    fn booleans() {
+    fn parse_booleans() {
         assert_eq!(value_of("a = true\n", &["a"]), Value::Boolean(true));
         assert_eq!(value_of("a = false\n", &["a"]), Value::Boolean(false));
     }
@@ -567,7 +567,7 @@ mod tests {
     /// Single-line arrays parse: empty, nested, of strings, and with a
     /// trailing comma.
     #[test]
-    fn arrays() {
+    fn parse_single_line_arrays() {
         let text = r#"a = [1, 2, 3]
 b = []
 c = [1, 2,]
@@ -598,7 +598,7 @@ f = [ 1 , 2 ]
 
     /// Inline tables parse: empty, with a trailing comma, and with dotted keys.
     #[test]
-    fn inline_tables() {
+    fn parse_inline_tables() {
         let text = "a = {b = 1, c = \"x\"}\nd = {e = 2,}\nf = {}\ng = {h.i = 3}\n";
         assert_eq!(value_of(text, &["a", "b"]), Value::Integer(1));
         assert_eq!(value_of(text, &["a", "c"]), Value::String("x".to_string()));
@@ -610,7 +610,7 @@ f = [ 1 , 2 ]
 
     /// `[[a]]` appends elements, and a header goes into the last one.
     #[test]
-    fn arrays_of_tables() {
+    fn parse_arrays_of_tables() {
         let text = "[[a]]\nx = 1\n[[a]]\nx = 2\n[a.b]\ny = 3\n[[c.d]]\nz = 4\n";
         let items = |path: &[&str]| match value_of(text, path) {
             Value::TableArray(items) => items,
@@ -631,7 +631,7 @@ f = [ 1 , 2 ]
 
     /// A header under an array of tables goes into its last element only.
     #[test]
-    fn table_header_goes_into_the_last_array_element() {
+    fn parse_puts_a_header_into_the_last_array_element() {
         let text = "[[a]]\n[[a]]\n[a.b]\nx = 1\n";
         let a = match value_of(text, &["a"]) {
             Value::TableArray(items) => items,
@@ -646,7 +646,7 @@ f = [ 1 , 2 ]
 
     /// A deeper header may extend the table of a dotted key.
     #[test]
-    fn sub_table_of_a_dotted_key_table_is_allowed() {
+    fn parse_allows_a_sub_table_of_a_dotted_key_table() {
         // `[fruit.apple]` is invalid, but `[fruit.apple.texture]` adds a
         // sub-table
         let text = "[fruit]\napple.color = \"red\"\n[fruit.apple.texture]\nsmooth = true\n";
@@ -658,21 +658,21 @@ f = [ 1 , 2 ]
 
     /// The last statement needs no trailing newline.
     #[test]
-    fn last_statement_without_newline() {
+    fn parse_accepts_a_last_statement_without_newline() {
         assert_eq!(value_of("a = 1", &["a"]), Value::Integer(1));
         assert_eq!(value_of("[a]\nb = 1", &["a", "b"]), Value::Integer(1));
     }
 
     /// An empty document, or one of comments only, gives an empty root table.
     #[test]
-    fn empty_document() {
+    fn parse_empty_documents_to_an_empty_table() {
         assert!(parse("").unwrap().is_empty());
         assert!(parse("# nothing here\n\n").unwrap().is_empty());
     }
 
     /// Bare keys may contain dashes and underscores.
     #[test]
-    fn keys_with_dash_and_underscore() {
+    fn parse_bare_keys_with_dashes_and_underscores() {
         let text = "[hubbard-holstein]\nmy_key-1 = true\n";
         assert_eq!(
             value_of(text, &["hubbard-holstein", "my_key-1"]),
@@ -682,7 +682,7 @@ f = [ 1 , 2 ]
 
     /// Entries record the 1-based line of their definition.
     #[test]
-    fn entry_records_source_line() {
+    fn parse_records_the_source_line_of_an_entry() {
         let root = parse("a = 1\n\n[t]\nb = 2\n").unwrap();
         assert_eq!(root.line_of("a"), 1);
         assert_eq!(root.line_of("t"), 3);
@@ -693,7 +693,7 @@ f = [ 1 , 2 ]
 
     /// A table declared twice by header is an error at the second header.
     #[test]
-    fn duplicate_table_header() {
+    fn parse_rejects_a_duplicate_table_header() {
         let diag = error_of("[a]\n[a]\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -701,7 +701,7 @@ f = [ 1 , 2 ]
 
     /// A table header cannot follow an array of tables.
     #[test]
-    fn table_header_after_array_of_tables() {
+    fn parse_rejects_a_table_header_after_an_array_of_tables() {
         let diag = error_of("[[a]]\n[a]\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -709,7 +709,7 @@ f = [ 1 , 2 ]
 
     /// An array of tables cannot follow a table header.
     #[test]
-    fn array_of_tables_after_table_header() {
+    fn parse_rejects_an_array_of_tables_after_a_table_header() {
         let diag = error_of("[a]\n[[a]]\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -717,7 +717,7 @@ f = [ 1 , 2 ]
 
     /// A header cannot redefine the table of a dotted key.
     #[test]
-    fn header_conflicts_with_dotted_key_table() {
+    fn parse_rejects_a_header_redefining_a_dotted_key_table() {
         let diag = error_of("a.b = 1\n[a]\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -725,7 +725,7 @@ f = [ 1 , 2 ]
 
     /// A nested table declared twice is reported with its full path.
     #[test]
-    fn duplicate_nested_header_by_full_path() {
+    fn parse_reports_a_duplicate_nested_header_by_its_full_path() {
         let diag = error_of("[a.b]\n[a]\n[a.b]\n");
         assert_eq!(diag.path, "a.b");
         assert_eq!(diag.line, Some(3));
@@ -734,7 +734,7 @@ f = [ 1 , 2 ]
     /// A control character is quoted escaped, so that a diagnostic stays
     /// on one line.
     #[test]
-    fn control_characters_are_escaped() {
+    fn parse_quotes_control_characters_in_diagnostics() {
         let diag = error_of("a =\n");
         assert_eq!(diag.message, "expected a value, found `\\n`");
         let diag = error_of("[a\u{0}]\n");
@@ -745,7 +745,7 @@ f = [ 1 , 2 ]
 
     /// Integers with leading zeros are rejected.
     #[test]
-    fn leading_zero_integers() {
+    fn parse_rejects_integers_with_leading_zeros() {
         for text in ["01", "-01", "+007"] {
             let diag = error_of(&format!("a = {text}\n"));
             assert_eq!(diag.path, "a");
@@ -755,7 +755,7 @@ f = [ 1 , 2 ]
 
     /// Malformed numbers are rejected.
     #[test]
-    fn malformed_floats() {
+    fn parse_rejects_malformed_floats() {
         for text in [
             ".5", "1.", "1.e5", "1.5.", "1e", "1e+", "1e1.5", "01.5", "+-1", "-",
         ] {
@@ -765,7 +765,7 @@ f = [ 1 , 2 ]
 
     /// Escapes outside the basic set are rejected.
     #[test]
-    fn unsupported_escapes() {
+    fn parse_rejects_unsupported_escapes() {
         let diag = error_of("a = \"\\x41\"\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(1));
@@ -775,14 +775,14 @@ f = [ 1 , 2 ]
 
     /// Strings without a closing quote are rejected.
     #[test]
-    fn unterminated_strings() {
+    fn parse_rejects_unterminated_strings() {
         error_of("a = \"x\n");
         error_of("a = \"x\\");
     }
 
     /// Arrays mixing element types are rejected.
     #[test]
-    fn heterogeneous_arrays() {
+    fn parse_rejects_heterogeneous_arrays() {
         error_of("a = [1, \"x\"]\n");
         error_of("a = [1, 2.0]\n");
         error_of("a = [true, 1]\n");
@@ -790,7 +790,7 @@ f = [ 1 , 2 ]
 
     /// Arrays spanning several lines are rejected.
     #[test]
-    fn multi_line_arrays() {
+    fn parse_rejects_multi_line_arrays() {
         let diag = error_of("a = [1,\n2]\n");
         assert_eq!(diag.line, Some(1));
         error_of("a = [\n]\n");
@@ -798,7 +798,7 @@ f = [ 1 , 2 ]
 
     /// An inline table cannot be extended by a dotted key.
     #[test]
-    fn inline_table_extended_by_dotted_key() {
+    fn parse_rejects_an_inline_table_extended_by_a_dotted_key() {
         let diag = error_of("a = {b = 1}\na.c = 2\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -806,7 +806,7 @@ f = [ 1 , 2 ]
 
     /// An inline table cannot be extended by a header.
     #[test]
-    fn inline_table_extended_by_header() {
+    fn parse_rejects_an_inline_table_extended_by_a_header() {
         let diag = error_of("a = {b = 1}\n[a]\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -816,7 +816,7 @@ f = [ 1 , 2 ]
 
     /// A key holding a value cannot become a table.
     #[test]
-    fn scalar_then_table_conflicts() {
+    fn parse_rejects_a_key_holding_a_value_becoming_a_table() {
         let diag = error_of("a = 1\na.b = 2\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -828,7 +828,7 @@ f = [ 1 , 2 ]
 
     /// A dotted key cannot descend into a value inside a table.
     #[test]
-    fn scalar_then_dotted_key_inside_table() {
+    fn parse_rejects_a_dotted_key_descending_into_a_value() {
         let diag = error_of("[t]\na = 1\na.b = 2\n");
         assert_eq!(diag.path, "t.a");
         assert_eq!(diag.line, Some(3));
@@ -836,7 +836,7 @@ f = [ 1 , 2 ]
 
     /// A key defined twice is an error at the second definition.
     #[test]
-    fn duplicate_keys() {
+    fn parse_rejects_a_key_defined_twice() {
         let diag = error_of("a = 1\na = 2\n");
         assert_eq!(diag.path, "a");
         assert_eq!(diag.line, Some(2));
@@ -849,7 +849,7 @@ f = [ 1 , 2 ]
 
     /// Non-finite floats, and the `nan` and `inf` words, are rejected.
     #[test]
-    fn non_finite_floats() {
+    fn parse_rejects_non_finite_floats() {
         let diag = error_of("a = 1e999\n");
         assert_eq!(diag.path, "a");
         error_of("a = nan\n");
@@ -859,21 +859,21 @@ f = [ 1 , 2 ]
 
     /// Integers beyond the `i64` range are rejected.
     #[test]
-    fn integer_overflow() {
+    fn parse_rejects_integers_beyond_i64() {
         error_of("a = 9223372036854775808\n");
         error_of("a = -9223372036854775809\n");
     }
 
     /// Underscores inside numbers are rejected.
     #[test]
-    fn underscores_in_numbers() {
+    fn parse_rejects_underscores_in_numbers() {
         error_of("a = 1_000\n");
         error_of("a = 1.5e1_0\n");
     }
 
     /// Hexadecimal, octal and binary integers are rejected.
     #[test]
-    fn other_bases() {
+    fn parse_rejects_hex_octal_and_binary_integers() {
         error_of("a = 0x1F\n");
         error_of("a = 0o17\n");
         error_of("a = 0b101\n");
@@ -881,14 +881,14 @@ f = [ 1 , 2 ]
 
     /// Date-times are rejected.
     #[test]
-    fn datetimes() {
+    fn parse_rejects_date_times() {
         error_of("a = 1979-05-27\n");
         error_of("a = 1979-05-27T07:32:00Z\n");
     }
 
     /// Quoted and literal keys are rejected.
     #[test]
-    fn quoted_and_literal_keys() {
+    fn parse_rejects_quoted_and_literal_keys() {
         error_of("\"a\" = 1\n");
         error_of("'a' = 1\n");
         error_of("[\"a\"]\n");
@@ -896,7 +896,7 @@ f = [ 1 , 2 ]
 
     /// Literal strings and multi-line strings are rejected.
     #[test]
-    fn literal_and_multiline_strings() {
+    fn parse_rejects_literal_and_multiline_strings() {
         error_of("a = 'x'\n");
         error_of("a = \"\"\"x\"\"\"\n");
         error_of("a = '''x'''\n");
@@ -904,13 +904,13 @@ f = [ 1 , 2 ]
 
     /// A non-ASCII bare key is rejected.
     #[test]
-    fn non_ascii_bare_key() {
+    fn parse_rejects_a_non_ascii_bare_key() {
         error_of("\u{e9} = 1\n");
     }
 
     /// Malformed statements are rejected.
     #[test]
-    fn malformed_statements() {
+    fn parse_rejects_malformed_statements() {
         error_of("a\n");
         error_of("a 1\n");
         error_of("a =\n");
@@ -932,21 +932,21 @@ f = [ 1 , 2 ]
 
     /// An array of tables cannot follow a static array.
     #[test]
-    fn static_array_then_array_of_tables() {
+    fn parse_rejects_an_array_of_tables_after_a_static_array() {
         let diag = error_of("a = [{b = 1}]\n[[a]]\n");
         assert_eq!(diag.path, "a");
     }
 
     /// An array of tables cannot be nested in a value.
     #[test]
-    fn array_of_tables_inside_a_scalar() {
+    fn parse_rejects_an_array_of_tables_inside_a_value() {
         let diag = error_of("a = 1\n[[a.b]]\n");
         assert_eq!(diag.path, "a");
     }
 
     /// A document with headers and inline tables.
     #[test]
-    fn parses_headers_and_inline_tables() {
+    fn parse_reads_a_document_with_headers_and_inline_tables() {
         let text = r"[base]
 contour = { nt = 10, ntau = 40, solve_order = 3 }
 solver = { mats_max_iter = 100, bootstrap_max_iter = 50, corrector_steps = 3 }
@@ -975,7 +975,7 @@ contour = { nt = 3, ntau = 80 }
 
     /// A document with numbers and numeric arrays.
     #[test]
-    fn parses_numbers_and_numeric_arrays() {
+    fn parse_reads_a_document_with_numbers_and_numeric_arrays() {
         let text = r"[solver]
 max_iter = 200
 beta = 40.0
