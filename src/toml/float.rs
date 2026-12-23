@@ -287,7 +287,7 @@ mod tests {
     /// Rows may differ in length; an element that is not an array is
     /// recorded under `path.k`.
     #[test]
-    fn float_matrix() {
+    fn float_matrix_accepts_rows_of_different_lengths() {
         let mut diags = Vec::new();
         let entry = entry_of("a = [[1, 2], [3]]\n", "a");
         assert_eq!(
@@ -307,7 +307,7 @@ mod tests {
 
     /// A non-finite float is rejected in an array, as in `float_value`.
     #[test]
-    fn non_finite_array_elements() {
+    fn float_array_rejects_non_finite_elements() {
         let entry = Entry {
             key: "a".to_string(),
             line: 1,
@@ -341,7 +341,7 @@ mod tests {
     /// Both take a positive fraction; `positive_fraction` stops at 1, and
     /// `positive_float` rejects 0.
     #[test]
-    fn positive_float_and_positive_fraction() {
+    fn positive_float_and_positive_fraction_check_their_bounds() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 0.5\n", "a");
         assert_eq!(positive_float(&entry, "a", &mut diags), Some(0.5));
@@ -362,7 +362,7 @@ mod tests {
 
     /// A diagnostic names the key and its 1-based line.
     #[test]
-    fn diagnostics_carry_path_and_line() {
+    fn the_float_accessors_name_the_key_and_its_line() {
         let entry = entry_of("a = \"x\"\n", "a");
         let mut diags = Vec::new();
         assert_eq!(float_value(&entry, "a", &mut diags), None);
