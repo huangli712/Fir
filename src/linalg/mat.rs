@@ -827,6 +827,7 @@ mod tests {
         ]);
         assert!(h.is_hermitian(1e-14));
     }
+
     /// Scaling by a complex factor in place, zeroing, and the scaled copy
     /// that leaves the matrix unchanged.
     #[test]
