@@ -14,13 +14,15 @@ use crate::linalg::{lu_factor, lu_factor_real, lu_solve_mat, lu_solve_real};
 ///
 /// `a` is the matrix to invert.
 ///
+/// `None` when the factorization is `None` (the matrix is singular).
+///
 /// # Panics
 ///
-/// Panics on a non-square or an exactly singular matrix (programming error).
-pub fn mat_inv(a: &DenseMat) -> DenseMat {
+/// Panics under the conditions of `lu_factor`.
+pub fn mat_inv(a: &DenseMat) -> Option<DenseMat> {
     let mut lu = a.clone();
-    let piv = lu_factor(&mut lu);
-    lu_solve_mat(&lu, &piv, &DenseMat::identity(a.dim()))
+    let piv = lu_factor(&mut lu)?;
+    Some(lu_solve_mat(&lu, &piv, &DenseMat::identity(a.dim())))
 }
 
 /// Matrix inverse via LU of a row-major `n x n` real matrix.
@@ -103,7 +105,7 @@ mod tests {
                 h.set(i, j, Complex::new(1.0 / ((i + j + 1) as f64), 0.0));
             }
         }
-        let inv = mat_inv(&h);
+        let inv = mat_inv(&h).expect("the Hilbert matrix is not singular");
         let want = [
             [9.0, -36.0, 30.0],
             [-36.0, 192.0, -180.0],
@@ -122,7 +124,7 @@ mod tests {
     #[test]
     fn inverse_roundtrip() {
         let a = hilbert_plus_identity(5);
-        let inv = mat_inv(&a);
+        let inv = mat_inv(&a).expect("the diagonal dominates: not singular");
         let id = a.mat_mul(&inv);
         for i in 0..5 {
             for j in 0..5 {
@@ -164,7 +166,8 @@ mod tests {
             let mut rng = Lcg::new(7);
             let a = real_matrix(n, &mut rng);
             let inv = mat_inv_real(&a, n).expect("the diagonal dominates: not singular");
-            let c = mat_inv(&DenseMat::from_real(n, n, &a));
+            let c = mat_inv(&DenseMat::from_real(n, n, &a))
+                .expect("the diagonal dominates: not singular");
             for i in 0..n {
                 for j in 0..n {
                     let z = c.get(i, j);
@@ -195,5 +198,17 @@ mod tests {
         for (got, want) in inv.iter().zip(&want) {
             assert!((got - want).abs() < 1e-14, "got {got}, want {want}");
         }
+    }
+
+    /// A singular complex matrix gives `None`, as a real one does.
+    #[test]
+    fn singular_returns_none() {
+        let mut rank1 = DenseMat::zeros(2);
+        rank1.set(0, 0, Complex::ONE);
+        rank1.set(0, 1, Complex::new(2.0, 0.0));
+        rank1.set(1, 0, Complex::new(2.0, 0.0));
+        rank1.set(1, 1, Complex::new(4.0, 0.0));
+        assert!(mat_inv(&rank1).is_none());
+        assert!(mat_inv(&DenseMat::zeros(3)).is_none());
     }
 }
