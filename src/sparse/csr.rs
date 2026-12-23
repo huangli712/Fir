@@ -182,10 +182,10 @@ impl Csr {
     /// # Panics
     ///
     /// Panics when `x` does not have one element per column.
-    pub fn matvec(&self, x: &[Complex]) -> Vec<Complex> {
+    pub fn mat_vec(&self, x: &[Complex]) -> Vec<Complex> {
         assert!(
             x.len() == self.ncols,
-            "Csr::matvec: the vector has {} elements, the matrix {cols} columns",
+            "Csr::mat_vec: the vector has {} elements, the matrix {cols} columns",
             x.len(),
             cols = self.ncols
         );
@@ -305,7 +305,7 @@ mod tests {
             .into_iter()
             .map(|(_, _, value)| value)
             .collect();
-        let y = csr.matvec(&x);
+        let y = csr.mat_vec(&x);
         assert_close_complex_slices(&y, &dense.mat_vec(&x), 1e-14, 1e-14, "y");
     }
 
@@ -353,10 +353,10 @@ mod tests {
 
     /// A vector of the wrong length is rejected.
     #[test]
-    #[should_panic(expected = "Csr::matvec: the vector has 1 elements, the matrix 2 columns")]
-    fn matvec_wrong_length_panics() {
+    #[should_panic(expected = "Csr::mat_vec: the vector has 1 elements, the matrix 2 columns")]
+    fn mat_vec_wrong_length_panics() {
         let csr = Csr::from_entries(1, 2, vec![(0, 0, Complex::ONE)]);
-        csr.matvec(&[Complex::ONE]);
+        csr.mat_vec(&[Complex::ONE]);
     }
 
     /// The dense matrix needs a row and a column.
