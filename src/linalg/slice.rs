@@ -116,7 +116,7 @@ mod tests {
     /// The kernels on literal vectors, against hand-computed results; empty
     /// slices are a no-op.
     #[test]
-    fn kernels_on_literal_vectors() {
+    fn slice_incr_by_slice_incr_scaled_and_slice_scale_match_hand_computation() {
         let u = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
         let v = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
         let mut d = u;
@@ -138,21 +138,21 @@ mod tests {
     /// `slice_incr_by` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "slice_incr_by: length mismatch")]
-    fn length_mismatch_panics_incr_by() {
+    fn slice_incr_by_length_mismatch_panics() {
         slice_incr_by(&mut [Complex::ZERO], &[Complex::ZERO, Complex::ZERO]);
     }
 
     /// `slice_dotc` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "slice_dotc: length mismatch")]
-    fn length_mismatch_panics_slice_dotc() {
+    fn slice_dotc_length_mismatch_panics() {
         let _ = slice_dotc(&[Complex::ZERO], &[]);
     }
 
     /// The inner product and the squared norm on literal vectors, the empty
     /// slice included.
     #[test]
-    fn dotc_and_norm_sqr() {
+    fn slice_dotc_and_slice_norm_sqr_match_hand_computation() {
         let x = [Complex::new(1.0, 1.0), Complex::new(-2.0, 0.5)];
         let y = [Complex::new(0.5, -1.0), Complex::new(2.0, 2.0)];
         // conj(x0) y0 = (1 - i)(0.5 - i) = -0.5 - 1.5i
@@ -167,7 +167,7 @@ mod tests {
     /// `slice_dotc` and `slice_norm_sqr` are bit for bit the references on
     /// 500 pseudo-random values.
     #[test]
-    fn dotc_and_norm_sqr_match_the_reference() {
+    fn slice_dotc_and_slice_norm_sqr_match_the_reference() {
         let mut rng = Lcg::new(3);
         let x: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
         let y: Vec<Complex> = (0..500).map(|_| rng.rand_complex(4.0)).collect();
@@ -178,7 +178,7 @@ mod tests {
 
     /// The norm on literal vectors, the empty slice included.
     #[test]
-    fn norm_on_literal_vectors() {
+    fn slice_norm_matches_hand_computation() {
         assert_eq!(slice_norm(&[Complex::new(3.0, 4.0)]), 5.0);
         assert_eq!(
             slice_norm(&[Complex::new(1.0, 1.0), Complex::new(1.0, -1.0)]),
@@ -191,7 +191,7 @@ mod tests {
     /// a power of two exactly, a pseudo-random vector element for element,
     /// and leaves an empty slice empty.
     #[test]
-    fn normalize_to_the_unit_norm() {
+    fn slice_normalize_brings_a_vector_to_the_unit_norm() {
         let mut v = [Complex::new(1.0, 1.0), Complex::new(1.0, -1.0)];
         slice_normalize(&mut v);
         assert_eq!(v, [Complex::new(0.5, 0.5), Complex::new(0.5, -0.5)]);
@@ -213,14 +213,14 @@ mod tests {
     /// A zero norm is rejected.
     #[test]
     #[should_panic(expected = "slice_normalize: the norm must be finite and positive, got 0")]
-    fn normalize_zero_vector_panics() {
+    fn slice_normalize_zero_norm_panics() {
         slice_normalize(&mut [Complex::ZERO]);
     }
 
     /// A norm that is not finite is rejected.
     #[test]
     #[should_panic(expected = "slice_normalize: the norm must be finite and positive, got inf")]
-    fn normalize_infinite_vector_panics() {
+    fn slice_normalize_non_finite_norm_panics() {
         slice_normalize(&mut [Complex::new(f64::INFINITY, 0.0)]);
     }
 }
