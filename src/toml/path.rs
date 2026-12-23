@@ -22,7 +22,7 @@ mod tests {
 
     /// A dotted path is joined below a parent and bare at the root.
     #[test]
-    fn join_path_root_and_nested() {
+    fn join_path_joins_below_a_parent_and_bare_at_the_root() {
         assert_eq!(join_path("", "nt"), "nt");
         assert_eq!(join_path("solver", "nt"), "solver.nt");
     }
