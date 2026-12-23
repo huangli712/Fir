@@ -20,7 +20,7 @@ use crate::linalg::slice_norm_sqr;
 /// `dim` is the number of elements and `rng` the generator; the real
 /// part of an element is drawn first, so `2 * dim` values are consumed.
 /// `dim = 0` gives an empty vector.
-pub fn random_unit(dim: usize, rng: &mut impl Rng) -> Vec<Complex> {
+pub fn random_unit_vector(dim: usize, rng: &mut impl Rng) -> Vec<Complex> {
     let mut v: Vec<Complex> = (0..dim)
         .map(|_| Complex::new(rng.next_f64() - 0.5, rng.next_f64() - 0.5))
         .collect();
@@ -46,7 +46,7 @@ pub fn random_unit(dim: usize, rng: &mut impl Rng) -> Vec<Complex> {
 /// # Panics
 ///
 /// Panics when `n` is zero.
-pub fn random_hermitian(n: usize, real: bool, rng: &mut impl Rng) -> DenseMat {
+pub fn random_hermitian_matrix(n: usize, real: bool, rng: &mut impl Rng) -> DenseMat {
     let mut a = DenseMat::zeros(n);
     for i in 0..n {
         a.set(i, i, Complex::new(rng.next_f64() - 0.5, 0.0));
@@ -69,8 +69,8 @@ mod tests {
     use crate::linalg::slice_norm_sqr;
 
     /// Reference unit vector that normalizes with a complex multiplication,
-    /// the comparison target of `random_unit`.
-    fn random_unit_reference(dim: usize, rng: &mut Xorshift64) -> Vec<Complex> {
+    /// the comparison target of `random_unit_vector`.
+    fn random_unit_vector_reference(dim: usize, rng: &mut Xorshift64) -> Vec<Complex> {
         let mut v: Vec<Complex> = (0..dim)
             .map(|_| Complex::new(rng.next_f64() - 0.5, rng.next_f64() - 0.5))
             .collect();
@@ -84,9 +84,9 @@ mod tests {
     /// The golden values of `Xorshift64` seeded with `0x123456789abcdef0`
     /// for `dim = 3`, and the six draws consumed.
     #[test]
-    fn random_unit_golden() {
+    fn random_unit_vector_golden() {
         let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
-        let v = random_unit(3, &mut rng);
+        let v = random_unit_vector(3, &mut rng);
         let want = [
             Complex::new(0.6486465149614706, -0.5901630607678829),
             Complex::new(-0.3185598900256122, -0.09769169644219909),
@@ -99,17 +99,17 @@ mod tests {
     /// Equal to the reference, and of unit norm for several dimensions, seeds
     /// and generators.
     #[test]
-    fn random_unit_unit_norm_and_reference() {
+    fn random_unit_vector_has_unit_norm_and_matches_the_reference() {
         for seed in [1u64, 2, 3, 0xfeed_beef] {
             for dim in 1..=9 {
                 let (mut a, mut b) = (Xorshift64::new(seed), Xorshift64::new(seed));
-                let v = random_unit(dim, &mut a);
-                assert_eq!(v, random_unit_reference(dim, &mut b));
+                let v = random_unit_vector(dim, &mut a);
+                assert_eq!(v, random_unit_vector_reference(dim, &mut b));
                 assert_eq!(a.next_u64(), b.next_u64());
                 assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
             }
             let mut rng = Lcg::new(seed);
-            let v = random_unit(5, &mut rng);
+            let v = random_unit_vector(5, &mut rng);
             assert_eq!(v.len(), 5);
             assert!((slice_norm_sqr(&v) - 1.0).abs() < 1e-14);
         }
@@ -117,9 +117,9 @@ mod tests {
 
     /// A zero length gives an empty vector.
     #[test]
-    fn random_unit_empty() {
+    fn random_unit_vector_empty() {
         let mut rng = Xorshift64::new(1);
-        assert!(random_unit(0, &mut rng).is_empty());
+        assert!(random_unit_vector(0, &mut rng).is_empty());
     }
 
     /// The draw order: for every element of the upper triangle the imaginary
@@ -127,9 +127,9 @@ mod tests {
     /// the golden values are those of `Xorshift64` seeded with
     /// `0x123456789abcdef0`.
     #[test]
-    fn random_hermitian_golden() {
+    fn random_hermitian_matrix_golden() {
         let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
-        let a = random_hermitian(3, false, &mut rng);
+        let a = random_hermitian_matrix(3, false, &mut rng);
         let upper = [
             ((0, 0), Complex::new(0.49414142347266254, 0.0)),
             (
@@ -160,9 +160,9 @@ mod tests {
     /// With `real` set no imaginary part is drawn: the matrix is real
     /// symmetric and six draws are consumed for `n = 3`.
     #[test]
-    fn random_hermitian_real_golden() {
+    fn random_hermitian_matrix_real_golden() {
         let mut rng = Xorshift64::new(0x1234_5678_9abc_def0);
-        let a = random_hermitian(3, true, &mut rng);
+        let a = random_hermitian_matrix(3, true, &mut rng);
         let upper = [
             ((0, 0), Complex::new(0.49414142347266254, 0.0)),
             ((0, 1), Complex::new(-0.4495885019071558, 0.0)),
@@ -182,9 +182,9 @@ mod tests {
     /// entries in `[-0.5, 0.5)`, real on the diagonal, and symmetric
     /// with zero imaginary parts when `real` is set.
     #[test]
-    fn random_hermitian_is_hermitian() {
+    fn random_hermitian_matrix_is_hermitian() {
         for n in 1..=6 {
-            let a = random_hermitian(n, false, &mut Lcg::new(0x51ed_270b));
+            let a = random_hermitian_matrix(n, false, &mut Lcg::new(0x51ed_270b));
             assert_eq!((a.nrows(), a.ncols()), (n, n));
             assert!(a.is_hermitian(0.0));
             for i in 0..n {
@@ -195,7 +195,7 @@ mod tests {
                 }
                 assert_eq!(a.get(i, i).im.to_bits(), 0);
             }
-            let b = random_hermitian(n, true, &mut SplitMix64::new(99));
+            let b = random_hermitian_matrix(n, true, &mut SplitMix64::new(99));
             assert!(b.is_hermitian(0.0));
             assert_eq!(b, b.transpose());
             for i in 0..n {
@@ -209,7 +209,7 @@ mod tests {
     /// A zero size is rejected.
     #[test]
     #[should_panic(expected = "DenseMat shape must be >= 1, got 0x0")]
-    fn random_hermitian_zero_size_panics() {
-        let _ = random_hermitian(0, false, &mut Xorshift64::new(1));
+    fn random_hermitian_matrix_zero_size_panics() {
+        let _ = random_hermitian_matrix(0, false, &mut Xorshift64::new(1));
     }
 }
