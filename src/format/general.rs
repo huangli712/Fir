@@ -281,6 +281,15 @@ mod tests {
         assert_eq!(fmt_g17(9.999999999999998e16), "99999999999999984");
     }
 
+    /// `fmt_g17` and `fmt_g6` are `fmt_g` at 17 and at 6 digits.
+    #[test]
+    fn wrappers_call_fmt_g() {
+        for (x, _, _) in TABLE {
+            assert_eq!(fmt_g17(x), fmt_g(x, 17), "x = {x}");
+            assert_eq!(fmt_g6(x), fmt_g(x, 6), "x = {x}");
+        }
+    }
+
     /// `fmt_g` against C printf: `%.17g` and `%.6g`.
     #[test]
     fn fmt_g_table() {
@@ -309,21 +318,12 @@ mod tests {
         }
     }
 
-    /// `fmt_g17` and `fmt_g6` are `fmt_g` at 17 and at 6 digits.
-    #[test]
-    fn wrappers_call_fmt_g() {
-        for (x, _, _) in TABLE {
-            assert_eq!(fmt_g17(x), fmt_g(x, 17), "x = {x}");
-            assert_eq!(fmt_g6(x), fmt_g(x, 6), "x = {x}");
-        }
-    }
-
     /// `fmt_g` at 6 digits equals the 6-digit reference outside its defect:
     /// for a value whose `%.5e` exponent is 5 the fixed form has no
     /// decimals, and the reference strips the trailing zeros of the integer
     /// part there.
     #[test]
-    fn matches_the_6_digit_reference_outside_the_defect() {
+    fn fmt_g_matches_the_6_digit_reference_outside_its_defect() {
         for (x, _, g6) in TABLE {
             if !x.is_finite() {
                 continue;
@@ -351,7 +351,7 @@ mod tests {
     /// Zero digits are rejected by `fmt_g`.
     #[test]
     #[should_panic(expected = "fmt_g: digits must be in 1..=17")]
-    fn digits_out_of_range_panics_fmt_g() {
+    fn fmt_g_with_zero_digits_panics() {
         fmt_g(1.0, 0);
     }
 }

@@ -174,7 +174,7 @@ mod tests {
     /// Eighteen digits are rejected by `fmt_e`.
     #[test]
     #[should_panic(expected = "fmt_e: digits must be in 1..=17")]
-    fn digits_out_of_range_panics_fmt_e() {
+    fn fmt_e_with_eighteen_digits_panics() {
         fmt_e(1.0, 18);
     }
 }
