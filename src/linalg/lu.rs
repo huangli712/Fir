@@ -16,14 +16,18 @@ use crate::linalg::DenseMat;
 ///
 /// `a` is the square matrix to factorize.
 ///
+/// `None` is returned at the first step whose pivot magnitude is not
+/// `> 0.0` (an exact zero or a NaN); `a` is then partially overwritten and
+/// unusable. Finite input is a precondition: an infinite pivot is not
+/// detected.
+///
 /// # Panics
 ///
-/// Panics on a non-square matrix, or on an exactly singular matrix
-/// (programming error).
-pub fn lu_factor(a: &mut DenseMat) -> Vec<usize> {
+/// Panics on a non-square matrix.
+pub fn lu_factor(a: &mut DenseMat) -> Option<Vec<usize>> {
     let mut piv = Vec::with_capacity(a.dim());
-    lu_factor_into(a, &mut piv);
-    piv
+    lu_factor_into(a, &mut piv)?;
+    Some(piv)
 }
 
 /// In-place LU factorization with partial (row) pivoting of a row-major
@@ -86,14 +90,19 @@ pub fn lu_factor_real(a: &mut [f64], n: usize) -> Option<Vec<usize>> {
 /// In-place LU factorization into a reused pivot buffer; `a` is overwritten
 /// with the compact L\U storage.
 ///
-/// `a` is the square matrix to factorize and `piv` the reused pivot buffer;
-/// `piv` is cleared and holds the pivot table on return.
+/// `a` is the square matrix to factorize and `piv` the reused pivot buffer,
+/// cleared first: it holds the pivot table when `Some` is returned and is
+/// empty when `None` is returned.
+///
+/// `None` is returned at the first step whose pivot magnitude is not
+/// `> 0.0` (an exact zero or a NaN); `a` is then partially overwritten and
+/// unusable. Finite input is a precondition: an infinite pivot is not
+/// detected.
 ///
 /// # Panics
 ///
-/// Panics on a non-square matrix, or on an exactly singular matrix
-/// (programming error).
-pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
+/// Panics on a non-square matrix.
+pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) -> Option<()> {
     let n = a.dim();
     piv.clear();
     piv.reserve(n);
@@ -108,8 +117,11 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
                 p = i;
             }
         }
+        if pmax <= 0.0 || pmax.is_nan() {
+            piv.clear();
+            return None;
+        }
         piv.push(p);
-        assert!(pmax > 0.0, "lu_factor: singular matrix at step {k}");
         if p != k {
             for j in 0..n {
                 let tmp = a.get(k, j);
@@ -126,6 +138,7 @@ pub fn lu_factor_into(a: &mut DenseMat, piv: &mut Vec<usize>) {
             }
         }
     }
+    Some(())
 }
 
 /// Solve `A x = b` given the factorization `lu` (L\U storage) and its
@@ -326,7 +339,7 @@ mod tests {
             let a = hilbert_plus_identity(n);
             let b: Vec<Complex> = (0..n).map(|i| Complex::new(i as f64 + 1.0, 0.5)).collect();
             let mut lu = a.clone();
-            let piv = lu_factor(&mut lu);
+            let piv = lu_factor(&mut lu).expect("the matrix is not singular");
             let x = lu_solve(&lu, &piv, &b);
             // Residual ||Ax - b|| / ||b||
             let mut ax = vec![Complex::ZERO; n];
@@ -351,7 +364,7 @@ mod tests {
     fn solve_mat_matches_solve() {
         let a = complex_hilbert_like(4);
         let mut lu = a.clone();
-        let piv = lu_factor(&mut lu);
+        let piv = lu_factor(&mut lu).expect("the matrix is not singular");
         // distinct, non-zero right-hand side columns
         let mut b = DenseMat::zeros(4);
         for i in 0..4 {
@@ -379,16 +392,6 @@ mod tests {
         }
     }
 
-    /// A singular matrix is rejected by the factorization.
-    #[test]
-    #[should_panic(expected = "singular")]
-    fn rejects_singular_matrix() {
-        let mut s = DenseMat::zeros(2);
-        s.set(0, 0, Complex::new(1.0, 0.0));
-        // row 1 left zero -> singular
-        lu_factor(&mut s);
-    }
-
     /// A pivot table shorter than the matrix is rejected, instead of
     /// permuting part of the right-hand side only.
     #[test]
@@ -397,10 +400,24 @@ mod tests {
         let mut lu = DenseMat::zeros(2);
         lu.set(0, 1, Complex::ONE);
         lu.set(1, 0, Complex::ONE);
-        let piv = lu_factor(&mut lu);
+        let piv = lu_factor(&mut lu).expect("the matrix is not singular");
         assert_eq!(piv, vec![1, 1]);
         let b = vec![Complex::ONE, Complex::new(2.0, 0.0)];
         let _ = lu_solve(&lu, &[], &b);
+    }
+
+    /// A singular matrix gives `None`: from the factorization, and from
+    /// the factorization into a pivot buffer, which is left empty.
+    #[test]
+    fn singular_returns_none() {
+        let mut s = DenseMat::zeros(2);
+        s.set(0, 0, Complex::new(1.0, 0.0));
+        // row 1 left zero -> singular
+        assert!(lu_factor(&mut s).is_none());
+        let mut zero = DenseMat::zeros(2);
+        let mut piv = vec![0; 3];
+        assert!(lu_factor_into(&mut zero, &mut piv).is_none());
+        assert!(piv.is_empty());
     }
 
     /// A singular real matrix gives `None`: a rank-one matrix and the zero
