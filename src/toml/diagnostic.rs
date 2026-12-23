@@ -75,7 +75,7 @@ mod tests {
 
     /// The `Display` of a diagnostic shows the path and the line it has.
     #[test]
-    fn display_with_and_without_line() {
+    fn display_shows_the_path_and_the_line() {
         assert_eq!(
             Diagnostic::at("solver.nt", 3, "boom").to_string(),
             "solver.nt (line 3): boom"
