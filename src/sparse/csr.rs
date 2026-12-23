@@ -287,7 +287,7 @@ mod tests {
     /// no entry, and its product with a vector is that of the dense
     /// matrix.
     #[test]
-    fn is_the_dense_matrix() {
+    fn csr_holds_its_triples_and_multiplies_like_the_dense_matrix() {
         let mut rng = Xorshift64::new(41);
         let (rows, cols) = (9, 7);
         let entries = triples(rows, cols, 40, &mut rng);
@@ -312,7 +312,7 @@ mod tests {
     /// Equal positions are summed, zero values dropped, and the columns
     /// of a row ascend.
     #[test]
-    fn merges_and_drops() {
+    fn from_entries_merges_equal_positions_and_drops_zeros() {
         let entries = vec![
             (0, 1, Complex::ONE),
             (1, 0, Complex::from(2.0)),
@@ -332,14 +332,14 @@ mod tests {
     /// A triple outside the matrix is rejected.
     #[test]
     #[should_panic(expected = "Csr::from_entries: (0, 1) lies outside the 1x1 matrix")]
-    fn entry_outside_panics() {
+    fn from_entries_entry_outside_panics() {
         Csr::from_entries(1, 1, vec![(0, 1, Complex::ONE)]);
     }
 
     /// A row outside the matrix is rejected.
     #[test]
     #[should_panic(expected = "Csr::from_entries: (1, 0) lies outside the 1x1 matrix")]
-    fn row_outside_panics() {
+    fn from_entries_row_outside_panics() {
         Csr::from_entries(1, 1, vec![(1, 0, Complex::ONE)]);
     }
 
@@ -424,7 +424,7 @@ mod tests {
 
     /// The memory is the entries plus the row pointers.
     #[test]
-    fn memory_formula() {
+    fn bytes_count_the_entries_and_the_row_pointers() {
         let entries: Vec<(usize, usize, Complex)> =
             (0..5).map(|k| (k % 3, k, Complex::ONE)).collect();
         let csr = Csr::from_entries(3, 5, entries);
