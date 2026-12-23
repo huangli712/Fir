@@ -96,7 +96,7 @@ mod tests {
     /// The inverse of the ill-conditioned 3 x 3 Hilbert matrix is recovered
     /// to a relative error below 1e-10.
     #[test]
-    fn hilbert3_relative_error() {
+    fn mat_inv_recovers_the_hilbert3_inverse_to_a_relative_error_below_1e_minus_10() {
         // Classic ill-conditioned Hilbert 3x3: the inverse entries are
         // exact integers; every entry is recovered relatively to 1e-10
         let mut h = DenseMat::zeros(3);
@@ -122,7 +122,7 @@ mod tests {
 
     /// `A * A^-1` is the identity for a well-conditioned matrix.
     #[test]
-    fn inverse_roundtrip() {
+    fn mat_inv_times_the_matrix_is_the_identity() {
         let a = hilbert_plus_identity(5);
         let inv = mat_inv(&a).expect("the diagonal dominates: not singular");
         let id = a.mat_mul(&inv);
@@ -140,7 +140,7 @@ mod tests {
 
     /// `A * A^-1` is the identity for real matrices of the sizes 1 to 6.
     #[test]
-    fn real_inverse_roundtrip() {
+    fn mat_inv_real_times_the_matrix_is_the_identity() {
         for n in 1..=6 {
             let mut rng = Lcg::new(7);
             let a = real_matrix(n, &mut rng);
@@ -161,7 +161,7 @@ mod tests {
     /// The real inverse is the real part of the complex inverse of the same
     /// matrix, whose imaginary part is zero.
     #[test]
-    fn real_matches_complex() {
+    fn mat_inv_real_matches_the_real_part_of_mat_inv() {
         for n in 1..=6 {
             let mut rng = Lcg::new(7);
             let a = real_matrix(n, &mut rng);
@@ -180,7 +180,7 @@ mod tests {
 
     /// The lower-triangular basis inverts to the known matrix.
     #[test]
-    fn real_lattice_inverse() {
+    fn mat_inv_real_inverts_the_lower_triangular_basis() {
         let h = 0.8660254037844386;
         let a = [1.0, 0.0, 0.0, 0.5, h, 0.0, 0.5, h, 1.0];
         let want = [
@@ -202,7 +202,7 @@ mod tests {
 
     /// A singular complex matrix gives `None`, as a real one does.
     #[test]
-    fn singular_returns_none() {
+    fn mat_inv_returns_none_for_a_singular_matrix() {
         let mut rank1 = DenseMat::zeros(2);
         rank1.set(0, 0, Complex::ONE);
         rank1.set(0, 1, Complex::new(2.0, 0.0));
