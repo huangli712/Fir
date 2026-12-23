@@ -339,44 +339,10 @@ mod tests {
         out
     }
 
-    /// A 2 x 2 matrix with a known spectrum: the eigenvalues 1 and 3.
-    #[test]
-    fn analytic_2x2() {
-        // [[2, i], [-i, 2]] has eigenvalues 1 and 3.
-        let mut a = DenseMat::zeros(2);
-        a.set(0, 0, Complex::new(2.0, 0.0));
-        a.set(1, 1, Complex::new(2.0, 0.0));
-        a.set(0, 1, Complex::new(0.0, 1.0));
-        a.set(1, 0, Complex::new(0.0, -1.0));
-        let (w, _v) = check_decomposition(&a, 1e-13);
-        assert!((w[0] - 1.0).abs() < 1e-13);
-        assert!((w[1] - 3.0).abs() < 1e-13);
-    }
-
-    /// The identity and a matrix with equal diagonal entries.
-    #[test]
-    fn identity_and_degenerate() {
-        let (w, _) = check_decomposition(&DenseMat::identity(4), 1e-13);
-        assert!(w.iter().all(|x| (*x - 1.0).abs() < 1e-13));
-        // 2x2 with equal diagonals and complex coupling: eigenvalues
-        // 5 - |c| and 5 + |c| with |c| = sqrt(5); eigenvectors only checked via
-        // residual/orthonormality.
-        let mut d = DenseMat::zeros(2);
-        d.set(0, 0, Complex::new(5.0, 0.0));
-        d.set(1, 1, Complex::new(5.0, 0.0));
-        d.set(0, 1, Complex::new(1.0, 2.0));
-        d.set(1, 0, Complex::new(1.0, -2.0));
-        let (w, _) = check_decomposition(&d, 1e-13);
-        let r = 5.0f64;
-        let e = 5.0f64.sqrt();
-        assert!((w[0] - (r - e)).abs() < 1e-12);
-        assert!((w[1] - (r + e)).abs() < 1e-12);
-    }
-
     /// A Hermitian 3 x 3 matrix with complex off-diagonal entries: trace and
     /// Frobenius norm are preserved.
     #[test]
-    fn complex_offdiagonal_hermitian() {
+    fn eigh_preserves_the_trace_and_the_frobenius_norm() {
         let mut a = DenseMat::zeros(3);
         a.set(0, 0, Complex::new(1.0, 0.0));
         a.set(1, 1, Complex::new(-2.0, 0.0));
@@ -394,20 +360,24 @@ mod tests {
         assert!((f2 - a.fro_norm_sqr()).abs() < 1e-11);
     }
 
-    /// The 1 x 1 case.
+    /// A 2 x 2 matrix with a known spectrum: the eigenvalues 1 and 3.
     #[test]
-    fn one_by_one() {
-        let mut a = DenseMat::zeros(1);
-        a.set(0, 0, Complex::new(2.5, 0.0));
-        let (w, v) = eigh(&a);
-        assert_eq!(w, vec![2.5]);
-        assert_eq!(v.get(0, 0), Complex::ONE);
+    fn eigh_recovers_the_spectrum_of_an_analytic_2x2() {
+        // [[2, i], [-i, 2]] has eigenvalues 1 and 3.
+        let mut a = DenseMat::zeros(2);
+        a.set(0, 0, Complex::new(2.0, 0.0));
+        a.set(1, 1, Complex::new(2.0, 0.0));
+        a.set(0, 1, Complex::new(0.0, 1.0));
+        a.set(1, 0, Complex::new(0.0, -1.0));
+        let (w, _v) = check_decomposition(&a, 1e-13);
+        assert!((w[0] - 1.0).abs() < 1e-13);
+        assert!((w[1] - 3.0).abs() < 1e-13);
     }
 
     /// A 6 x 6 matrix built from a unitary and a diagonal matrix recovers the
     /// diagonal entries as its spectrum.
     #[test]
-    fn random_6x6_matches_construction() {
+    fn eigh_recovers_the_spectrum_of_a_random_6x6_construction() {
         let n = 6;
         let u = unitary_from_seed(n, 0x5DEECE66D);
         let diag = [3.0, -1.5, 0.25, 7.0, -4.0, 1.0];
@@ -431,21 +401,41 @@ mod tests {
         }
     }
 
-    /// A non-Hermitian matrix is rejected.
+    /// The identity and a matrix with equal diagonal entries.
     #[test]
-    #[should_panic(expected = "not Hermitian")]
-    fn rejects_non_hermitian() {
-        let mut a = DenseMat::zeros(2);
-        a.set(0, 1, Complex::new(1.0, 0.0));
-        a.set(1, 0, Complex::new(2.0, 0.0));
-        let _ = eigh(&a);
+    fn eigh_solves_the_identity_and_a_degenerate_matrix() {
+        let (w, _) = check_decomposition(&DenseMat::identity(4), 1e-13);
+        assert!(w.iter().all(|x| (*x - 1.0).abs() < 1e-13));
+        // 2x2 with equal diagonals and complex coupling: eigenvalues
+        // 5 - |c| and 5 + |c| with |c| = sqrt(5); eigenvectors only checked via
+        // residual/orthonormality.
+        let mut d = DenseMat::zeros(2);
+        d.set(0, 0, Complex::new(5.0, 0.0));
+        d.set(1, 1, Complex::new(5.0, 0.0));
+        d.set(0, 1, Complex::new(1.0, 2.0));
+        d.set(1, 0, Complex::new(1.0, -2.0));
+        let (w, _) = check_decomposition(&d, 1e-13);
+        let r = 5.0f64;
+        let e = 5.0f64.sqrt();
+        assert!((w[0] - (r - e)).abs() < 1e-12);
+        assert!((w[1] - (r + e)).abs() < 1e-12);
+    }
+
+    /// The 1 x 1 case.
+    #[test]
+    fn eigh_solves_the_one_by_one_case() {
+        let mut a = DenseMat::zeros(1);
+        a.set(0, 0, Complex::new(2.5, 0.0));
+        let (w, v) = eigh(&a);
+        assert_eq!(w, vec![2.5]);
+        assert_eq!(v.get(0, 0), Complex::ONE);
     }
 
     /// A complex diagonal entry makes the matrix non-Hermitian: the
     /// eigenvalues of `[[i, 1], [1, i]]` are `-1 + i` and `1 + i`.
     #[test]
     #[should_panic(expected = "not Hermitian")]
-    fn rejects_complex_diagonal() {
+    fn eigh_complex_diagonal_entry_panics() {
         let mut a = DenseMat::zeros(2);
         a.set(0, 0, Complex::new(0.0, 1.0));
         a.set(1, 1, Complex::new(0.0, 1.0));
@@ -454,17 +444,27 @@ mod tests {
         let _ = eigh(&a);
     }
 
+    /// A non-Hermitian matrix is rejected.
+    #[test]
+    #[should_panic(expected = "not Hermitian")]
+    fn eigh_non_hermitian_matrix_panics() {
+        let mut a = DenseMat::zeros(2);
+        a.set(0, 1, Complex::new(1.0, 0.0));
+        a.set(1, 0, Complex::new(2.0, 0.0));
+        let _ = eigh(&a);
+    }
+
     /// A matrix whose norm overflows is rejected.
     #[test]
     #[should_panic(expected = "eigh: the matrix norm is not finite")]
-    fn non_finite_norm_panics() {
+    fn eigh_non_finite_norm_panics() {
         let _ = eigh(&DenseMat::from_diag(&[Complex::new(1e200, 0.0)]));
     }
 
     /// An infinite entry is rejected.
     #[test]
     #[should_panic(expected = "eigh: the matrix norm is not finite")]
-    fn inf_entry_panics() {
+    fn eigh_infinite_entry_panics() {
         let mut a = DenseMat::zeros(2);
         a.set(0, 1, Complex::new(f64::INFINITY, 0.0));
         a.set(1, 0, Complex::new(f64::INFINITY, 0.0));
@@ -474,7 +474,7 @@ mod tests {
     /// A NaN entry is rejected.
     #[test]
     #[should_panic(expected = "eigh: the matrix norm is not finite")]
-    fn nan_entry_panics() {
+    fn eigh_nan_entry_panics() {
         let mut a = DenseMat::zeros(2);
         a.set(0, 1, Complex::new(f64::NAN, 0.0));
         a.set(1, 0, Complex::new(f64::NAN, 0.0));
@@ -485,7 +485,7 @@ mod tests {
     /// eigenvectors are orthonormal and the eigenvalues ascend, for a
     /// pseudo-random symmetric matrix with degenerate entries.
     #[test]
-    fn real_eigenpairs_reproduce_the_matrix() {
+    fn eigh_symmetric_eigenpairs_reproduce_the_matrix() {
         let n = 6;
         let mut rng = Lcg::new(5);
         let mut a = vec![0.0; n * n];
@@ -526,7 +526,7 @@ mod tests {
     /// The known spectrum of `[[2, 1], [1, 2]]`: the eigenvalues 1 and 3,
     /// and `V diag(w) V^T` rebuilds the matrix.
     #[test]
-    fn real_known_2x2() {
+    fn eigh_symmetric_solves_the_known_2x2() {
         let a = [2.0, 1.0, 1.0, 2.0];
         let (w, v) = eigh_symmetric(&a, 2);
         assert!((w[0] - 1.0).abs() < 1e-14, "w[0] = {}", w[0]);
@@ -545,7 +545,7 @@ mod tests {
     /// The identity keeps its spectrum and eigenvectors, and so does the
     /// 1 x 1 case.
     #[test]
-    fn real_degenerate_and_one_by_one() {
+    fn eigh_symmetric_solves_the_identity_and_the_one_by_one_case() {
         let id3 = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
         let (w, v) = eigh_symmetric(&id3, 3);
         assert_eq!(w, vec![1.0, 1.0, 1.0]);
@@ -558,7 +558,7 @@ mod tests {
     /// The real solver agrees with the complex one on real symmetric
     /// matrices: the eigenvalues within 1e-12, and orthonormal eigenvectors.
     #[test]
-    fn real_matches_complex_eigh() {
+    fn eigh_symmetric_matches_eigh_on_real_matrices() {
         for n in 1..=6 {
             let mut rng = Lcg::new(11);
             let mut a = vec![0.0; n * n];
@@ -596,28 +596,28 @@ mod tests {
     /// A non-symmetric matrix is rejected.
     #[test]
     #[should_panic(expected = "eigh_symmetric: the matrix is not symmetric")]
-    fn real_nonsymmetric_panics() {
+    fn eigh_symmetric_nonsymmetric_matrix_panics() {
         let _ = eigh_symmetric(&[1.0, 2.0, 3.0, 1.0], 2);
     }
 
     /// A matrix whose norm overflows is rejected.
     #[test]
     #[should_panic(expected = "eigh_symmetric: the matrix norm is not finite")]
-    fn real_non_finite_norm_panics() {
+    fn eigh_symmetric_non_finite_norm_panics() {
         let _ = eigh_symmetric(&[1e200, 1e200, 1e200, 1e200], 2);
     }
 
     /// A NaN entry is rejected.
     #[test]
     #[should_panic(expected = "eigh_symmetric: the matrix norm is not finite")]
-    fn real_nan_entry_panics() {
+    fn eigh_symmetric_nan_entry_panics() {
         let _ = eigh_symmetric(&[f64::NAN], 1);
     }
 
     /// A slice whose length is not `n * n` is rejected.
     #[test]
     #[should_panic(expected = "eigh_symmetric: the matrix must be n x n")]
-    fn real_shape_panics() {
+    fn eigh_symmetric_wrong_shape_panics() {
         let _ = eigh_symmetric(&[1.0, 2.0, 3.0], 2);
     }
 }
