@@ -675,7 +675,7 @@ mod tests {
 
     /// Zero, identity and slice constructors; shape, element and row access.
     #[test]
-    fn constructors_and_access() {
+    fn zeros_identity_and_from_slice_agree_with_the_accessors() {
         let z = DenseMat::zeros(3);
         assert_eq!(z.len(), 9);
         assert_eq!(z.get(2, 2), Complex::ZERO);
@@ -700,9 +700,16 @@ mod tests {
         assert_eq!(r.row(1).len(), 3);
     }
 
+    /// A shape whose element count overflows `usize` is rejected.
+    #[test]
+    #[should_panic(expected = "overflows usize")]
+    fn zeros_shape_overflow_panics() {
+        let _ = DenseMat::zeros_shape(usize::MAX, 2);
+    }
+
     /// Products and adjoints of rectangular matrices.
     #[test]
-    fn rectangular_product() {
+    fn mat_mul_and_adjoint_handle_rectangular_matrices() {
         let a = DenseMat::from_rows(&[vec![
             Complex::new(1.0, 0.0),
             Complex::new(2.0, 0.0),
@@ -733,7 +740,7 @@ mod tests {
 
     /// Products against hand-computed values and the adjoint product rule.
     #[test]
-    fn products_match_hand_computation() {
+    fn mat_mul_and_adjoint_match_hand_computation() {
         let a = fixed_2x2_matrix();
         let b = DenseMat::from_rows(&[
             vec![Complex::new(0.0, 1.0), Complex::new(1.0, 0.0)],
@@ -769,9 +776,35 @@ mod tests {
         }
     }
 
+    /// `mat_vec` against a hand-computed product, as the product with the
+    /// identity and for a rectangular matrix; a vector of another length
+    /// is rejected.
+    #[test]
+    fn mat_vec_matches_hand_computation() {
+        let a = fixed_2x2_matrix();
+        let x = vec![Complex::new(1.0, 0.0), Complex::new(0.0, 1.0)];
+        // row 0: (1 + i) + 2 i = 1 + 3 i; row 1: -i + (3 + 2 i) i = -2 + 2 i
+        assert_eq!(
+            a.mat_vec(&x),
+            vec![Complex::new(1.0, 3.0), Complex::new(-2.0, 2.0)]
+        );
+        assert_eq!(DenseMat::identity(2).mat_vec(&x), x);
+        let y = vec![Complex::ONE, Complex::I, Complex::new(2.0, -1.0)];
+        let r = DenseMat::from_real(1, 3, &[1.0, 2.0, 3.0]);
+        // 1 + 2 i + 3 (2 - i) = 7 - i
+        assert_eq!(r.mat_vec(&y), vec![Complex::new(7.0, -1.0)]);
+    }
+
+    /// A vector of another length is rejected by `mat_vec`.
+    #[test]
+    #[should_panic(expected = "DenseMat::mat_vec shape mismatch")]
+    fn mat_vec_shape_mismatch_panics() {
+        let _ = DenseMat::identity(2).mat_vec(&[Complex::ONE]);
+    }
+
     /// Real scaling, `axpy_real`, the Frobenius norm and the Hermitian check.
     #[test]
-    fn scale_axpy_norm_hermitian() {
+    fn scale_real_axpy_real_fro_norm_and_is_hermitian_agree() {
         let mut a = fixed_2x2_matrix();
         let b = a.clone();
         a.scale_real(2.0);
@@ -794,16 +827,24 @@ mod tests {
         ]);
         assert!(h.is_hermitian(1e-14));
     }
-
-    /// Copying from another matrix and multiplication by the identity.
+    /// Scaling by a complex factor in place, zeroing, and the scaled copy
+    /// that leaves the matrix unchanged.
     #[test]
-    fn set_from_and_identity_mul() {
-        let mut a = DenseMat::zeros(2);
-        a.set_from(&fixed_2x2_matrix());
-        assert_eq!(a, fixed_2x2_matrix());
-        let id = DenseMat::identity(2);
-        assert_eq!(id.mat_mul(&a), a);
-        assert_eq!(a.mat_mul(&id), a);
+    fn scale_zero_and_scaled_agree() {
+        let b = fixed_2x2_matrix();
+        let w = Complex::new(1.0, -1.0);
+        let mut a = b.clone();
+        a.scale(w);
+        for i in 0..2 {
+            for j in 0..2 {
+                assert_eq!(a.get(i, j), w * b.get(i, j));
+            }
+        }
+        let s = b.scaled(w);
+        assert_eq!(s, a);
+        assert_eq!(b, fixed_2x2_matrix());
+        a.zero();
+        assert_eq!(a, DenseMat::zeros(2));
     }
 
     /// `column` returns a column of a rectangular matrix as a new vector
@@ -827,80 +868,29 @@ mod tests {
         let _ = DenseMat::zeros_shape(2, 3).column(3);
     }
 
-    /// `mat_vec` against a hand-computed product, as the product with the
-    /// identity and for a rectangular matrix; a vector of another length
-    /// is rejected.
-    #[test]
-    fn mat_vec_product() {
-        let a = fixed_2x2_matrix();
-        let x = vec![Complex::new(1.0, 0.0), Complex::new(0.0, 1.0)];
-        // row 0: (1 + i) + 2 i = 1 + 3 i; row 1: -i + (3 + 2 i) i = -2 + 2 i
-        assert_eq!(
-            a.mat_vec(&x),
-            vec![Complex::new(1.0, 3.0), Complex::new(-2.0, 2.0)]
-        );
-        assert_eq!(DenseMat::identity(2).mat_vec(&x), x);
-        let y = vec![Complex::ONE, Complex::I, Complex::new(2.0, -1.0)];
-        let r = DenseMat::from_real(1, 3, &[1.0, 2.0, 3.0]);
-        // 1 + 2 i + 3 (2 - i) = 7 - i
-        assert_eq!(r.mat_vec(&y), vec![Complex::new(7.0, -1.0)]);
-    }
-
-    /// A vector of another length is rejected by `mat_vec`.
-    #[test]
-    #[should_panic(expected = "DenseMat::mat_vec shape mismatch")]
-    fn mat_vec_shape_mismatch_panics() {
-        let _ = DenseMat::identity(2).mat_vec(&[Complex::ONE]);
-    }
-
-    /// Constructors, element access and the real conversion round-trip.
-    #[test]
-    fn construction_and_access() {
-        let mut m = DenseMat::zeros_shape(2, 3);
-        assert_eq!((m.nrows(), m.ncols()), (2, 3));
-        m.set(1, 2, Complex::new(1.0, -1.0));
-        m.add_to(1, 2, Complex::new(0.5, 1.0));
-        assert_eq!(m.get(1, 2), Complex::new(1.5, 0.0));
-        assert_eq!(m.as_slice()[3 + 2], Complex::new(1.5, 0.0));
-        let eye = DenseMat::identity(3);
-        for i in 0..3 {
-            for j in 0..3 {
-                let expected = if i == j { Complex::ONE } else { Complex::ZERO };
-                assert_eq!(eye.get(i, j), expected);
-            }
-        }
-        let r = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
-        assert_eq!(r.get(0, 1), Complex::from(2.0));
-        let v = DenseMat::from_vec(2, 2, r.as_slice().to_vec());
-        assert_eq!(v, r);
-    }
-
     /// Out-of-range access is a programming error.
     #[test]
     #[should_panic(expected = "outside")]
-    fn get_outside() {
+    fn get_outside_the_matrix_panics() {
         let _ = DenseMat::zeros(2).get(2, 0);
     }
 
     /// An access outside the matrix names the method and the shape.
     #[test]
     #[should_panic(expected = "DenseMat::get: (1, 3) is outside a 2x3 matrix")]
-    fn out_of_range_access_panics() {
+    fn get_outside_the_matrix_names_the_method_and_the_shape() {
         let _ = DenseMat::zeros_shape(2, 3).get(1, 3);
     }
 
-    /// A zero shape is rejected by a constructor.
+    /// Copying from another matrix and multiplication by the identity.
     #[test]
-    #[should_panic(expected = "DenseMat: shape must be >= 1")]
-    fn zero_shape_panics() {
-        let _ = DenseMat::from_vec(0, 2, vec![]);
-    }
-
-    /// A shape whose element count overflows `usize` is rejected.
-    #[test]
-    #[should_panic(expected = "overflows usize")]
-    fn overflow_shape_panics() {
-        let _ = DenseMat::zeros_shape(usize::MAX, 2);
+    fn set_from_copies_and_the_identity_is_the_unit() {
+        let mut a = DenseMat::zeros(2);
+        a.set_from(&fixed_2x2_matrix());
+        assert_eq!(a, fixed_2x2_matrix());
+        let id = DenseMat::identity(2);
+        assert_eq!(id.mat_mul(&a), a);
+        assert_eq!(a.mat_mul(&id), a);
     }
 
     /// `axpy` rejects matrices of different shapes.
@@ -920,30 +910,10 @@ mod tests {
         dst.axpy_flat(Complex::ONE, &[Complex::ONE; 3]);
     }
 
-    /// Scaling by a complex factor in place, zeroing, and the scaled copy
-    /// that leaves the matrix unchanged.
-    #[test]
-    fn complex_scale_zero_and_scaled() {
-        let b = fixed_2x2_matrix();
-        let w = Complex::new(1.0, -1.0);
-        let mut a = b.clone();
-        a.scale(w);
-        for i in 0..2 {
-            for j in 0..2 {
-                assert_eq!(a.get(i, j), w * b.get(i, j));
-            }
-        }
-        let s = b.scaled(w);
-        assert_eq!(s, a);
-        assert_eq!(b, fixed_2x2_matrix());
-        a.zero();
-        assert_eq!(a, DenseMat::zeros(2));
-    }
-
     /// `axpy` and `axpy_flat` add a complex multiple of another matrix and
     /// of a flat slice.
     #[test]
-    fn complex_axpy() {
+    fn axpy_and_axpy_flat_agree() {
         let b = fixed_2x2_matrix();
         let w = Complex::new(0.5, 2.0);
         let mut a = DenseMat::zeros(2);
@@ -958,9 +928,38 @@ mod tests {
         assert_eq!(c, a);
     }
 
+    /// A zero shape is rejected by a constructor.
+    #[test]
+    #[should_panic(expected = "DenseMat: shape must be >= 1")]
+    fn from_vec_zero_shape_panics() {
+        let _ = DenseMat::from_vec(0, 2, vec![]);
+    }
+
+    /// Constructors, element access and the real conversion round-trip.
+    #[test]
+    fn from_vec_round_trips_and_the_element_accessors_agree() {
+        let mut m = DenseMat::zeros_shape(2, 3);
+        assert_eq!((m.nrows(), m.ncols()), (2, 3));
+        m.set(1, 2, Complex::new(1.0, -1.0));
+        m.add_to(1, 2, Complex::new(0.5, 1.0));
+        assert_eq!(m.get(1, 2), Complex::new(1.5, 0.0));
+        assert_eq!(m.as_slice()[3 + 2], Complex::new(1.5, 0.0));
+        let eye = DenseMat::identity(3);
+        for i in 0..3 {
+            for j in 0..3 {
+                let expected = if i == j { Complex::ONE } else { Complex::ZERO };
+                assert_eq!(eye.get(i, j), expected);
+            }
+        }
+        let r = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(r.get(0, 1), Complex::from(2.0));
+        let v = DenseMat::from_vec(2, 2, r.as_slice().to_vec());
+        assert_eq!(v, r);
+    }
+
     /// `from_real`, `add_to` and the two views on a literal 2 x 3 case.
     #[test]
-    fn from_real_add_to_and_view() {
+    fn from_real_add_to_and_as_view_agree() {
         let mut m = DenseMat::from_real(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
         assert_eq!((m.nrows(), m.ncols()), (2, 3));
         m.add_to(0, 2, Complex::new(0.0, 1.0));
