@@ -79,7 +79,7 @@ mod tests {
     /// A view reports the shape and the elements of the matrix, and a flat
     /// view of the storage reads the same elements.
     #[test]
-    fn views() {
+    fn mat_view_reports_the_shape_and_the_elements() {
         let m = DenseMat::from_real(2, 2, &[1.0, 2.0, 3.0, 4.0]);
         let view = m.as_view();
         assert_eq!((view.nrows(), view.ncols()), (2, 2));
@@ -91,7 +91,7 @@ mod tests {
     /// A slice of the wrong length is a programming error.
     #[test]
     #[should_panic(expected = "length mismatch")]
-    fn wrong_length() {
+    fn mat_view_new_wrong_length_panics() {
         let _ = MatView::new(2, 2, &[Complex::ZERO; 3]);
     }
 }
