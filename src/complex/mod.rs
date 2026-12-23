@@ -5,8 +5,8 @@
 // Purpose : complex-number arithmetic
 //
 
-mod funcs;
-mod ops;
+mod functions;
+mod operators;
 mod types;
 
 pub use types::Complex;

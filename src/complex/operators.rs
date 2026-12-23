@@ -1,6 +1,6 @@
 //
 // Project : Fir (西湖)
-// File    : src/complex/ops.rs
+// File    : src/complex/operators.rs
 // Author  : Li Huang (email: huangli at caep.cn)
 // Purpose : complex arithmetic: the +, -, *, / operators, their
 //           in-place forms, and the mixed real arithmetic

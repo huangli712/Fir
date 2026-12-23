@@ -1,6 +1,6 @@
 //
 // Project : Fir (西湖)
-// File    : src/complex/funcs.rs
+// File    : src/complex/functions.rs
 // Author  : Li Huang (email: huangli at caep.cn)
 // Purpose : elementary functions and derived traits of Complex:
 //           conjugate, modulus, argument, exponential, square root,
