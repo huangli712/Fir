@@ -7,8 +7,16 @@
 //           new matrices, norms and Hermiticity
 //
 
+use std::mem::size_of;
+
 use crate::complex::Complex;
 use crate::linalg::MatView;
+
+use crate::linalg::block_product;
+
+/// The bytes of rows of a product one block holds: a block stays in the
+/// cache of a core while the rows of the right factor pass over it.
+const BLOCK_BYTES: usize = 1 << 19;
 
 /// Tells an operation to use a matrix as it is or adjointed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -498,20 +506,16 @@ impl DenseMat {
             out.set(0, 0, self.get(0, 0) * other.get(0, 0));
             return out;
         }
+        // The rows of the product are taken in blocks, so that a row of
+        // `other` serves a whole block while it stays in the cache.
         let mut out = DenseMat::zeros_shape(n, m);
-        for i in 0..n {
-            for p in 0..k {
-                let a = self.get(i, p);
-                if a == Complex::ZERO {
-                    continue;
-                }
-                let orow = other.row(p);
-                let orow = &orow[..m];
-                for (j, b) in orow.iter().enumerate() {
-                    let v = a * *b;
-                    *out.get_mut(i, j) += v;
-                }
-            }
+        let block = (BLOCK_BYTES / size_of::<Complex>() / m).clamp(1, n);
+        for (rows_of_out, rows_of_left) in out
+            .data
+            .chunks_mut(block * m)
+            .zip(self.data.chunks(block * k))
+        {
+            block_product(rows_of_left, rows_of_out, &other.data, k, m);
         }
         out
     }
@@ -665,6 +669,8 @@ pub(super) fn elements(rows: usize, cols: usize) -> usize {
 mod tests {
     use super::*;
 
+    use crate::rng::{Rng, SplitMix64};
+
     /// A fixed 2 x 2 complex matrix for the tests.
     fn fixed_2x2_matrix() -> DenseMat {
         DenseMat::from_rows(&[
@@ -773,6 +779,51 @@ mod tests {
             (1, 1, Complex::new(-1.0, 2.0)),
         ] {
             assert!((a.adjoint().mat_mul(&b).get(i, j) - want).abs() < 1e-15);
+        }
+    }
+
+    /// `mat_mul` against the element-by-element sum over shapes that span
+    /// several blocks of rows, with exact zeros in the left factor.
+    #[test]
+    fn mat_mul_matches_the_reference_across_block_boundaries() {
+        let mut rng = SplitMix64::new(20261223);
+        // a block holds 32768 / cols rows: the shapes split into 512 + 512 +
+        // 76, 32768 + 2 and 5 x 109 + 55 rows
+        for (rows, inner, cols) in [(1100, 37, 64), (32770, 3, 1), (600, 5, 300)] {
+            let mut a = DenseMat::zeros_shape(rows, inner);
+            for i in 0..rows {
+                for p in 0..inner {
+                    a.set(
+                        i,
+                        p,
+                        if rng.next_f64() < 0.3 {
+                            Complex::ZERO
+                        } else {
+                            rng.rand_complex(1.0)
+                        },
+                    );
+                }
+            }
+            let mut b = DenseMat::zeros_shape(inner, cols);
+            for p in 0..inner {
+                for j in 0..cols {
+                    b.set(p, j, rng.rand_complex(1.0));
+                }
+            }
+            let got = a.mat_mul(&b);
+            for i in 0..rows {
+                for j in 0..cols {
+                    let mut sum = Complex::ZERO;
+                    for p in 0..inner {
+                        let value = a.get(i, p);
+                        if value == Complex::ZERO {
+                            continue;
+                        }
+                        sum += value * b.get(p, j);
+                    }
+                    assert_eq!(got.get(i, j), sum, "({i}, {j}) of {rows}x{inner}x{cols}");
+                }
+            }
         }
     }
 
