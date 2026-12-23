@@ -131,6 +131,13 @@ impl Csr {
         self.values.len()
     }
 
+    /// Memory of the matrix in bytes: each entry a column index and a
+    /// value, and a row pointer per row.
+    pub fn bytes(&self) -> usize {
+        self.nnz() * (size_of::<usize>() + size_of::<Complex>())
+            + self.row_ptr.len() * size_of::<usize>()
+    }
+
     /// The row pointers: `row_ptr[row]..row_ptr[row + 1]` is the range
     /// of the entries of the row.
     pub fn row_ptr(&self) -> &[usize] {
@@ -145,13 +152,6 @@ impl Csr {
     /// Value of each entry.
     pub fn values(&self) -> &[Complex] {
         &self.values
-    }
-
-    /// Memory of the matrix in bytes: each entry a column index and a
-    /// value, and a row pointer per row.
-    pub fn bytes(&self) -> usize {
-        self.nnz() * (size_of::<usize>() + size_of::<Complex>())
-            + self.row_ptr.len() * size_of::<usize>()
     }
 
     /// The element `(row, col)`, zero when the matrix holds no entry
