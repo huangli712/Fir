@@ -126,7 +126,7 @@ mod tests {
     /// The same partition as a plain labeled array, under random
     /// operations.
     #[test]
-    fn matches_a_labeled_array() {
+    fn union_and_find_match_a_labeled_array() {
         let mut rng = SplitMix64::new(2024);
         let mut sets = DisjointSets::new(12);
         let mut label: Vec<usize> = (0..12).collect();
@@ -162,7 +162,7 @@ mod tests {
     /// An index beyond the elements panics through indexing.
     #[test]
     #[should_panic]
-    fn out_of_range_index_panics() {
+    fn find_beyond_the_elements_panics() {
         let mut sets = DisjointSets::new(12);
         sets.find(12);
     }

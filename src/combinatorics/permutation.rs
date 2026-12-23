@@ -52,7 +52,7 @@ mod tests {
 
     /// Repeated entries are allowed: the sign counts the inversions.
     #[test]
-    fn permutation_sign_of_a_repeated_sequence() {
+    fn permutation_sign_accepts_a_repeated_sequence() {
         assert_eq!(permutation_sign(&[1, 1, 0]), 1);
         assert_eq!(permutation_sign(&[1, 1, 1]), 1);
     }
