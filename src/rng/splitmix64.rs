@@ -162,10 +162,10 @@ mod tests {
         }
     }
 
-    /// `SplitMix64`: the `to_bits` patterns of the first six `randn`
+    /// `SplitMix64`: the `to_bits` patterns of the first six `rand_normal`
     /// values for two seeds.
     #[test]
-    fn splitmix64_randn_golden() {
+    fn splitmix64_rand_normal_golden() {
         let table: [(u64, [u64; 6]); 2] = [
             (
                 0x0,
@@ -192,7 +192,7 @@ mod tests {
         ];
         for (seed, expected) in table {
             let mut rng = SplitMix64::new(seed);
-            let got: Vec<u64> = (0..6).map(|_| rng.randn().to_bits()).collect();
+            let got: Vec<u64> = (0..6).map(|_| rng.rand_normal().to_bits()).collect();
             assert_eq!(got, expected, "seed {seed:#x}");
         }
     }

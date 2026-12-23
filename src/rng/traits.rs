@@ -22,7 +22,7 @@ pub trait Rng {
     }
 
     /// Standard normal `f64` (Box-Muller transform).
-    fn randn(&mut self) -> f64 {
+    fn rand_normal(&mut self) -> f64 {
         let u1 = self.next_f64().max(1e-300);
         let u2 = self.next_f64();
         (-2.0 * u1.ln()).sqrt() * (2.0 * PI * u2).cos()
@@ -63,9 +63,9 @@ mod tests {
 
     /// The normal stream has zero mean and unit variance.
     #[test]
-    fn randn_moments() {
+    fn rand_normal_moments() {
         let mut s = SplitMix64::new(0x9E3779B97F4A7C15);
-        let xs: Vec<f64> = (0..20_000).map(|_| s.randn()).collect();
+        let xs: Vec<f64> = (0..20_000).map(|_| s.rand_normal()).collect();
         assert!(xs.iter().all(|x| x.is_finite()));
         let n = xs.len() as f64;
         let mean = xs.iter().sum::<f64>() / n;
