@@ -283,7 +283,7 @@ mod tests {
     /// Two samples are the least, and as many points as values.
     #[test]
     #[should_panic(expected = "pade_coefficients: at least two samples are needed")]
-    fn fewer_than_two_samples_panic() {
+    fn pade_coefficients_fewer_than_two_samples_panics() {
         assert_eq!(
             pade_coefficients(&[Complex::I], &[Complex::ONE]),
             Some(vec![Complex::ONE])
@@ -293,14 +293,14 @@ mod tests {
     /// The lengths of the samples must agree.
     #[test]
     #[should_panic(expected = "pade_coefficients: 2 points against 3 values")]
-    fn length_mismatch_panics() {
+    fn pade_coefficients_length_mismatch_panics() {
         let _ = pade_coefficients(&[Complex::I; 2], &[Complex::ONE; 3]);
     }
 
     /// The lengths of the points and the coefficients must agree.
     #[test]
     #[should_panic(expected = "pade_evaluate: 2 points against 1 coefficients")]
-    fn evaluate_length_mismatch_panics() {
+    fn pade_evaluate_length_mismatch_panics() {
         let _ = pade_evaluate(&[Complex::I; 2], &[Complex::ONE], Complex::ZERO);
     }
 }
