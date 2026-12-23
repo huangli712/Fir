@@ -71,7 +71,7 @@ mod tests {
     /// The max-abs family on literal slices, a NaN and the empty slice
     /// included.
     #[test]
-    fn max_abs_family() {
+    fn the_max_abs_family_matches_the_literal_slices() {
         let z = [
             Complex::new(3.0, 4.0),
             Complex::new(-1.0, 0.0),
@@ -117,14 +117,14 @@ mod tests {
     /// `max_abs_diff` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "max_abs_diff: length mismatch")]
-    fn length_mismatch_panics_max_abs_diff() {
+    fn max_abs_diff_length_mismatch_panics() {
         let _ = max_abs_diff(&[Complex::ZERO], &[]);
     }
 
     /// `max_abs_diff_rel` rejects vectors of different lengths.
     #[test]
     #[should_panic(expected = "max_abs_diff: length mismatch")]
-    fn length_mismatch_panics_max_abs_diff_rel() {
+    fn max_abs_diff_rel_length_mismatch_panics() {
         let _ = max_abs_diff_rel(&[Complex::ZERO], &[]);
     }
 }
