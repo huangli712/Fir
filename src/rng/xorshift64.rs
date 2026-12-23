@@ -141,7 +141,7 @@ mod tests {
     /// xorshift.
     #[test]
     #[should_panic(expected = "Xorshift64::new: the seed must be non-zero")]
-    fn xorshift64_rejects_zero_seed() {
+    fn xorshift64_new_zero_seed_panics() {
         let _ = Xorshift64::new(0);
     }
 }

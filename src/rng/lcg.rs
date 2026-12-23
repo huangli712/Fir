@@ -214,7 +214,7 @@ mod tests {
 
     /// A complex draw of `Lcg` is two `next_f64` draws, the real part first.
     #[test]
-    fn next_f64_matches_the_golden_table() {
+    fn lcg_rand_complex_is_two_next_f64_draws() {
         for (seed, expected) in lcg_next_f64_table() {
             let mut rng = Lcg::new(seed);
             let got: Vec<u64> = (0..4)

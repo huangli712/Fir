@@ -61,6 +61,16 @@ mod tests {
 
     use crate::rng::{Lcg, SplitMix64};
 
+    /// The unit stream stays in `[0, 1)` and is centered at one half.
+    #[test]
+    fn next_f64_stays_in_the_unit_range_and_is_centered() {
+        let mut s = SplitMix64::new(12345);
+        let xs: Vec<f64> = (0..10_000).map(|_| s.next_f64()).collect();
+        assert!(xs.iter().all(|&x| (0.0..1.0).contains(&x)));
+        let mean = xs.iter().sum::<f64>() / xs.len() as f64;
+        assert!((mean - 0.5).abs() < 0.02, "mean {mean}");
+    }
+
     /// The normal stream has zero mean and unit variance.
     #[test]
     fn rand_normal_moments() {
@@ -72,16 +82,6 @@ mod tests {
         let var = xs.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / n;
         assert!(mean.abs() < 0.05, "mean {mean}");
         assert!((var - 1.0).abs() < 0.05, "variance {var}");
-    }
-
-    /// The unit stream stays in `[0, 1)` and is centered at one half.
-    #[test]
-    fn rand_unit_range_and_mean() {
-        let mut s = SplitMix64::new(12345);
-        let xs: Vec<f64> = (0..10_000).map(|_| s.next_f64()).collect();
-        assert!(xs.iter().all(|&x| (0.0..1.0).contains(&x)));
-        let mean = xs.iter().sum::<f64>() / xs.len() as f64;
-        assert!((mean - 0.5).abs() < 0.02, "mean {mean}");
     }
 
     /// Both parts fill `[-scale/2, scale/2)` and are drawn from
@@ -132,7 +132,7 @@ mod tests {
     /// A zero range is rejected.
     #[test]
     #[should_panic(expected = "rand_index: n must be positive")]
-    fn rand_index_rejects_zero() {
+    fn rand_index_zero_range_panics() {
         let mut rng = Lcg::new(1);
         let _ = rng.rand_index(0);
     }
