@@ -97,7 +97,7 @@ mod tests {
     /// A written file holds its content, an existing path is an error, and
     /// the drop removes the file.
     #[test]
-    fn temp_file_write_and_drop() {
+    fn write_creates_the_file_and_drop_removes_it() {
         let base = TempDir::new("base").unwrap();
         let path = base.path().join("notes.txt");
         let file = TempFile::write(&path, "caf\u{e9}\n").unwrap();

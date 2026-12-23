@@ -306,6 +306,36 @@ mod tests {
         assert!(!is_close_complex_slices(&a, &b[..1], 1.0, 1.0));
     }
 
+    /// A negative tolerance is rejected before the lengths are compared.
+    #[test]
+    #[should_panic(expected = "is_close_slices: tolerances must be finite and non-negative")]
+    fn is_close_slices_negative_tolerance_panics() {
+        is_close_slices(&[1.0], &[], -1.0, 0.0);
+    }
+
+    /// A negative tolerance is rejected.
+    #[test]
+    #[should_panic(expected = "is_close: tolerances must be finite and non-negative")]
+    fn is_close_negative_tolerance_panics() {
+        is_close(0.0, 0.0, -1.0, 0.0);
+    }
+
+    /// A NaN tolerance is rejected by the complex predicate.
+    #[test]
+    #[should_panic(
+        expected = "is_close_complex_slices: tolerances must be finite and non-negative"
+    )]
+    fn is_close_complex_slices_nan_tolerance_panics() {
+        is_close_complex_slices(&[Complex::ONE], &[], 0.0, f64::NAN);
+    }
+
+    /// A NaN tolerance is rejected.
+    #[test]
+    #[should_panic(expected = "is_close: tolerances must be finite and non-negative")]
+    fn is_close_nan_tolerance_panics() {
+        is_close(0.0, 0.0, 0.0, f64::NAN);
+    }
+
     /// The message names the label, the values and the tolerance.
     #[test]
     #[should_panic(expected = "solver error: got 1.25, expected 1, |diff| = 0.25 > 0")]
@@ -325,36 +355,6 @@ mod tests {
     #[should_panic(expected = "values: length mismatch, got 2 and 3")]
     fn assert_close_slices_reports_a_length_mismatch() {
         assert_close_slices(&[1.0, 2.0], &[1.0, 2.0, 3.0], 0.0, 0.0, "values");
-    }
-
-    /// A negative tolerance is rejected before the lengths are compared.
-    #[test]
-    #[should_panic(expected = "is_close_slices: tolerances must be finite and non-negative")]
-    fn negative_tolerance_panics_is_close_slices() {
-        is_close_slices(&[1.0], &[], -1.0, 0.0);
-    }
-
-    /// A negative tolerance is rejected.
-    #[test]
-    #[should_panic(expected = "is_close: tolerances must be finite and non-negative")]
-    fn negative_tolerance_panics() {
-        is_close(0.0, 0.0, -1.0, 0.0);
-    }
-
-    /// A NaN tolerance is rejected by the complex predicate.
-    #[test]
-    #[should_panic(
-        expected = "is_close_complex_slices: tolerances must be finite and non-negative"
-    )]
-    fn nan_tolerance_panics_is_close_complex_slices() {
-        is_close_complex_slices(&[Complex::ONE], &[], 0.0, f64::NAN);
-    }
-
-    /// A NaN tolerance is rejected.
-    #[test]
-    #[should_panic(expected = "is_close: tolerances must be finite and non-negative")]
-    fn nan_tolerance_panics() {
-        is_close(0.0, 0.0, 0.0, f64::NAN);
     }
 
     /// Empty slices are close, and the passing path of every assertion

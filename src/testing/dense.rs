@@ -96,6 +96,14 @@ mod tests {
         assert!(!is_close_mat(&a, &b, 100.0, 0.0));
     }
 
+    /// A negative tolerance is rejected by the predicate.
+    #[test]
+    #[should_panic(expected = "is_close_mat: tolerances must be finite and non-negative")]
+    fn is_close_mat_negative_tolerance_panics() {
+        let (a, b) = matrices();
+        is_close_mat(&a, &b, -1.0, 0.0);
+    }
+
     /// The passing path of the assertion stays silent.
     #[test]
     fn assert_close_mat_accepts_equal_matrices() {
@@ -120,18 +128,10 @@ mod tests {
         assert_close_mat(&a, &b.transpose(), 1.0, 1.0, "g");
     }
 
-    /// A negative tolerance is rejected by the predicate.
-    #[test]
-    #[should_panic(expected = "is_close_mat: tolerances must be finite and non-negative")]
-    fn negative_tolerance_panics_is_close_mat() {
-        let (a, b) = matrices();
-        is_close_mat(&a, &b, -1.0, 0.0);
-    }
-
     /// A NaN tolerance is rejected by the assertion.
     #[test]
     #[should_panic(expected = "assert_close_mat: tolerances must be finite and non-negative")]
-    fn nan_tolerance_panics_assert_close_mat() {
+    fn assert_close_mat_nan_tolerance_panics() {
         let (a, b) = matrices();
         assert_close_mat(&a, &b, 0.0, f64::NAN, "g");
     }
