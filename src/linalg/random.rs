@@ -117,7 +117,7 @@ mod tests {
 
     /// A zero length gives an empty vector.
     #[test]
-    fn random_unit_vector_empty() {
+    fn random_unit_vector_of_zero_length_is_empty() {
         let mut rng = Xorshift64::new(1);
         assert!(random_unit_vector(0, &mut rng).is_empty());
     }
