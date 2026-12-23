@@ -358,7 +358,7 @@ mod tests {
 
     /// An integer inside the closed range is accepted; one outside is not.
     #[test]
-    fn integer_in_range() {
+    fn integer_in_range_accepts_the_closed_range() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 5\n", "a");
         assert_eq!(
@@ -373,7 +373,7 @@ mod tests {
     /// An even integer of at least the bound is accepted; an odd one is
     /// rejected.
     #[test]
-    fn even_integer_at_least() {
+    fn even_integer_at_least_accepts_an_even_value_only() {
         let mut diags = Vec::new();
         let entry = entry_of("a = 4\n", "a");
         assert_eq!(
@@ -391,7 +391,7 @@ mod tests {
     /// The four integer arrays, with their lower bounds and the empty
     /// array.
     #[test]
-    fn index_array_integer_array_and_variants() {
+    fn the_integer_arrays_check_their_lower_bounds() {
         let mut diags = Vec::new();
         let entry = entry_of("a = [0, 3]\n", "a");
         assert_eq!(index_array(&entry, "a", &mut diags), Some(vec![0usize, 3]));
@@ -428,7 +428,7 @@ mod tests {
     /// The index of an inline table; a missing key, a float and a negative
     /// integer are recorded under `item_path.key`.
     #[test]
-    fn index_in_table() {
+    fn index_in_table_reads_a_key_and_records_the_invalid_ones() {
         let mut diags = Vec::new();
         let root = parse("t = { i = 2 }\n").unwrap();
         let table = root.get_entry("t").unwrap().value.as_table().unwrap();
