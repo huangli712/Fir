@@ -200,7 +200,7 @@ mod tests {
 
     /// Modulus and squared modulus, including components of size 1e300.
     #[test]
-    fn abs_and_abs_sqr() {
+    fn abs_and_abs_sqr_agree_and_stay_finite_for_1e300() {
         let a = Complex::new(3.0, 4.0);
         assert_eq!(a.abs_sqr(), 25.0);
         assert_eq!(a.abs(), 5.0);
@@ -211,7 +211,7 @@ mod tests {
 
     /// The `Display` form `re +/- im i` and the `Debug` form.
     #[test]
-    fn display_and_debug() {
+    fn display_writes_re_and_im_and_debug_the_struct() {
         assert_eq!(Complex::from(2.0).to_string(), "2+0i");
         assert_eq!(Complex::from((1.0, -1.0)).to_string(), "1-1i");
         assert_eq!(
@@ -303,7 +303,7 @@ mod tests {
     /// Conjugation commutes with `exp`; modulus and argument of `exp(z)`;
     /// Euler's identity `exp(i pi) = -1`.
     #[test]
-    fn exp_modulus_and_argument() {
+    fn exp_commutes_with_conj_and_has_the_modulus_exp_re() {
         let z = Complex::new(0.3, 0.7);
         assert!((z.exp().conj() - z.conj().exp()).abs() < 1e-15, "conj exp");
         // |exp(z)| = exp(x) and arg(exp(z)) = y, for growing and decaying z
@@ -321,7 +321,7 @@ mod tests {
     /// `exprel` multiplied by the argument gives `exp_m1` back to round-off;
     /// the origin is handled.
     #[test]
-    fn exp_m1_and_exprel_near_zero() {
+    fn exp_m1_and_exprel_agree_near_zero() {
         let z = Complex::new(1e-10, 1e-10);
         assert!((z.exp_m1() - z).abs() < 1e-19);
         let a = z.exprel() * z;

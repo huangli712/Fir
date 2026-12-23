@@ -249,7 +249,7 @@ mod tests {
 
     /// The four operators, negation, and a divide-multiply round trip.
     #[test]
-    fn arithmetic_roundtrip() {
+    fn the_operators_agree_with_hand_computation() {
         let a = Complex::new(3.0, 4.0);
         let b = Complex::new(1.0, -2.0);
         assert_close(a + b, Complex::new(4.0, 2.0), 1e-15, "add");
@@ -263,7 +263,7 @@ mod tests {
     /// Mixed real/complex operators: the real operand on either side of
     /// `+`, `-` and `*`, and as the divisor of `/`.
     #[test]
-    fn mixed_real_ops() {
+    fn the_mixed_real_operators_put_the_real_operand_on_either_side() {
         let a = Complex::new(1.5, 2.5);
         assert_close(a + 1.0, Complex::new(2.5, 2.5), 0.0, "c + r");
         assert_close(1.0 + a, Complex::new(2.5, 2.5), 0.0, "r + c");
@@ -277,7 +277,7 @@ mod tests {
     /// The inverse up to components of size 1e300, division by zero without
     /// a panic, and `i * i = -1`.
     #[test]
-    fn inverse_and_division() {
+    fn inv_is_the_inverse_up_to_1e300_and_division_by_zero_does_not_panic() {
         let a = Complex::new(3.0, 4.0);
         assert_close(a.inv() * a, Complex::ONE, 1e-16, "inv * self");
         // Overflow-safety: huge components.

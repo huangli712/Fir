@@ -66,7 +66,7 @@ mod tests {
     /// Polar construction restores modulus and argument; the conversions
     /// from `f64` and from a pair give the expected components.
     #[test]
-    fn from_polar_and_conversions() {
+    fn from_polar_restores_the_modulus_and_the_conversions_give_the_components() {
         for (r, th) in [(2.0f64, 0.9f64), (0.5, -2.3)] {
             let p = Complex::from_polar(r, th);
             assert!((p.abs() - r).abs() < 1e-14, "modulus of {p}");
