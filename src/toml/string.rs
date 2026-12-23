@@ -88,7 +88,7 @@ mod tests {
     /// A name is resolved through the closure; an unknown name is
     /// rejected.
     #[test]
-    fn value_from_name() {
+    fn value_from_name_resolves_the_name_and_rejects_an_unknown_one() {
         let from_name = |name: &str| match name {
             "a" => Some(1),
             "b" => Some(2),
@@ -110,7 +110,7 @@ mod tests {
 
     /// A string among the names is accepted; another string is rejected.
     #[test]
-    fn one_of_names() {
+    fn one_of_names_accepts_a_name_and_rejects_another_string() {
         let mut diags = Vec::new();
         let entry = entry_of("k = \"x\"\n", "k");
         let got = super::one_of_names(&entry, "k", &["x", "y"], &mut diags);
