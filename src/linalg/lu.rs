@@ -334,7 +334,7 @@ mod tests {
 
     /// The solve residual is below 1e-13 for the sizes 1 to 8.
     #[test]
-    fn solve_residual_small_dimensions() {
+    fn lu_solve_residual_stays_below_1e_minus_13_for_small_dimensions() {
         for n in 1..=8 {
             let a = hilbert_plus_identity(n);
             let b: Vec<Complex> = (0..n).map(|i| Complex::new(i as f64 + 1.0, 0.5)).collect();
@@ -361,7 +361,7 @@ mod tests {
 
     /// The matrix right-hand-side solve equals the column-wise vector solves.
     #[test]
-    fn solve_mat_matches_solve() {
+    fn lu_solve_mat_matches_lu_solve_column_wise() {
         let a = complex_hilbert_like(4);
         let mut lu = a.clone();
         let piv = lu_factor(&mut lu).expect("the matrix is not singular");
@@ -396,7 +396,7 @@ mod tests {
     /// permuting part of the right-hand side only.
     #[test]
     #[should_panic(expected = "lu_solve: pivot table length mismatch")]
-    fn short_pivot_table_panics() {
+    fn lu_solve_short_pivot_table_panics() {
         let mut lu = DenseMat::zeros(2);
         lu.set(0, 1, Complex::ONE);
         lu.set(1, 0, Complex::ONE);
@@ -406,36 +406,10 @@ mod tests {
         let _ = lu_solve(&lu, &[], &b);
     }
 
-    /// A singular matrix gives `None`: from the factorization, and from
-    /// the factorization into a pivot buffer, which is left empty.
-    #[test]
-    fn singular_returns_none() {
-        let mut s = DenseMat::zeros(2);
-        s.set(0, 0, Complex::new(1.0, 0.0));
-        // row 1 left zero -> singular
-        assert!(lu_factor(&mut s).is_none());
-        let mut zero = DenseMat::zeros(2);
-        let mut piv = vec![0; 3];
-        assert!(lu_factor_into(&mut zero, &mut piv).is_none());
-        assert!(piv.is_empty());
-    }
-
-    /// A singular real matrix gives `None`: a rank-one matrix and the zero
-    /// matrix.
-    #[test]
-    fn singular_real_returns_none() {
-        let mut rank1 = [1.0, 2.0, 2.0, 4.0];
-        assert!(lu_factor_real(&mut rank1, 2).is_none());
-        let mut zero = [0.0; 4];
-        assert!(lu_factor_real(&mut zero, 2).is_none());
-        assert!(mat_inv_real(&[1.0, 2.0, 2.0, 4.0], 2).is_none());
-        assert!(mat_inv_real(&[0.0; 9], 3).is_none());
-    }
-
     /// The 3 x 3 Hilbert matrix solved for the row sums: the solution is
     /// `[1, 1, 1]` and the residual is below 1e-12.
     #[test]
-    fn real_hilbert3_solve() {
+    fn lu_solve_real_solves_the_hilbert3_system() {
         let h = [
             1.0,
             0.5,
@@ -465,21 +439,47 @@ mod tests {
         }
     }
 
-    /// A slice whose length is not `n * n` is rejected.
-    #[test]
-    #[should_panic(expected = "lu_factor_real: the matrix must be n x n")]
-    fn real_shape_panics() {
-        let mut a = [1.0, 2.0, 3.0];
-        let _ = lu_factor_real(&mut a, 2);
-    }
-
     /// A right-hand side of the wrong length is rejected; the lengths of
     /// `lu` and `piv` are guarded by the same assertion.
     #[test]
     #[should_panic(expected = "lu_solve_real: b, lu and piv must hold n, n * n and n elements")]
-    fn real_rhs_panics() {
+    fn lu_solve_real_wrong_lengths_panics() {
         let mut lu = [2.0, 1.0, 1.0, 3.0];
         let piv = lu_factor_real(&mut lu, 2).expect("not singular");
         let _ = lu_solve_real(&lu, 2, &piv, &[1.0, 2.0, 3.0]);
+    }
+
+    /// A singular matrix gives `None`: from the factorization, and from
+    /// the factorization into a pivot buffer, which is left empty.
+    #[test]
+    fn lu_factor_returns_none_for_a_singular_matrix() {
+        let mut s = DenseMat::zeros(2);
+        s.set(0, 0, Complex::new(1.0, 0.0));
+        // row 1 left zero -> singular
+        assert!(lu_factor(&mut s).is_none());
+        let mut zero = DenseMat::zeros(2);
+        let mut piv = vec![0; 3];
+        assert!(lu_factor_into(&mut zero, &mut piv).is_none());
+        assert!(piv.is_empty());
+    }
+
+    /// A singular real matrix gives `None`: a rank-one matrix and the zero
+    /// matrix.
+    #[test]
+    fn lu_factor_real_returns_none_for_a_singular_matrix() {
+        let mut rank1 = [1.0, 2.0, 2.0, 4.0];
+        assert!(lu_factor_real(&mut rank1, 2).is_none());
+        let mut zero = [0.0; 4];
+        assert!(lu_factor_real(&mut zero, 2).is_none());
+        assert!(mat_inv_real(&[1.0, 2.0, 2.0, 4.0], 2).is_none());
+        assert!(mat_inv_real(&[0.0; 9], 3).is_none());
+    }
+
+    /// A slice whose length is not `n * n` is rejected.
+    #[test]
+    #[should_panic(expected = "lu_factor_real: the matrix must be n x n")]
+    fn lu_factor_real_wrong_shape_panics() {
+        let mut a = [1.0, 2.0, 3.0];
+        let _ = lu_factor_real(&mut a, 2);
     }
 }
