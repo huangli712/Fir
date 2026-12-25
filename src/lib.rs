@@ -23,6 +23,8 @@
 //! * binomial coefficients, gcd and lcm, permutation signs and disjoint
 //!   sets (`combinatorics`)
 //! * C-style `%e` and `%g` number formatting (`format`)
+//! * dot and cross products, lengths and transverse frames of
+//!   three-dimensional vectors (`geometry`)
 //! * atomic file writing and numeric table reading (`fs`)
 //! * parallel loops over chunks and round-robin shards (`parallel`)
 //! * a TOML-subset parser with typed accessors (`toml`)
@@ -44,6 +46,10 @@ pub mod format;
 
 /// Atomic file writing and numeric table reading.
 pub mod fs;
+
+/// Dot and cross products, lengths and transverse frames of
+/// three-dimensional vectors.
+pub mod geometry;
 
 /// Dense complex and real linear algebra with pseudo-random matrices and
 /// vectors.
