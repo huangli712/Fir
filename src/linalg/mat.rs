@@ -548,13 +548,14 @@ impl DenseMat {
 
     /// Conjugate transpose into a new matrix (`cols x rows`).
     pub fn adjoint(&self) -> DenseMat {
-        let mut out = DenseMat::zeros_shape(self.cols, self.rows);
-        for i in 0..self.rows {
-            for j in 0..self.cols {
-                out.set(j, i, self.get(i, j).conj());
+        let (rows, cols) = (self.rows, self.cols);
+        let mut out = vec![Complex::ZERO; rows * cols];
+        for j in 0..cols {
+            for i in 0..rows {
+                out[j * rows + i] = self.data[i * cols + j].conj();
             }
         }
-        out
+        DenseMat::from_vec(cols, rows, out)
     }
 
     /// In-place conjugate transpose into an existing matrix of the
@@ -638,6 +639,7 @@ impl DenseMat {
     ///
     /// `i` and `j` are the indices checked and `what` the method named in
     /// the message.
+    #[inline]
     fn check(&self, i: usize, j: usize, what: &str) {
         assert!(
             i < self.rows && j < self.cols,
