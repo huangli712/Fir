@@ -131,6 +131,12 @@ impl Drop for Waiting {
     }
 }
 
+/// The threads available to the loops: one per processor the process may
+/// run on, at least one. The pool starts that many threads.
+pub fn available_threads() -> usize {
+    available_parallelism().map_or(1, usize::from)
+}
+
 /// Runs `own` on the calling thread and the closures `jobs` on the pool,
 /// and returns once every job has finished.
 ///
@@ -176,7 +182,7 @@ fn submit<'a>(jobs: Vec<Box<dyn FnOnce() + Send + 'a>>) -> Arc<Ticket> {
 
 /// Starts the threads of the pool, one per available processor.
 fn start() {
-    let threads = available_parallelism().map_or(1, usize::from);
+    let threads = available_threads();
     for i in 0..threads {
         // a thread that fails to start leaves a smaller pool: the jobs
         // still run, on the threads left and on the submitters
@@ -215,5 +221,16 @@ fn next_job() -> Queued {
             .ready
             .wait(queue)
             .unwrap_or_else(PoisonError::into_inner);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// At least one thread is available to the loops.
+    #[test]
+    fn available_threads_is_at_least_one() {
+        assert!(available_threads() >= 1);
     }
 }
