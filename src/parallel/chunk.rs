@@ -167,6 +167,33 @@ pub fn for_chunks<T: Send>(
     });
 }
 
+/// [`for_chunks`] over the chunks of `width` items of `states`: the
+/// chunks the caller cuts, the last one shorter when `width` does not
+/// divide the number of the items.
+///
+/// `threads` is the number of the threads the loop may use, `states`
+/// the items of the loop, `width` the number of the items of a chunk
+/// and `f` the closure. `f(start, chunk)` runs for every chunk, `start`
+/// the index of its first item in `states`; a worker takes a chunk
+/// whole, as a single item of [`for_chunks`].
+///
+/// # Panics
+///
+/// Panics when `width` is zero, as [`slice::chunks_mut`] does.
+pub fn for_chunks_of<T: Send>(
+    threads: usize,
+    states: &mut [T],
+    width: usize,
+    f: impl Fn(usize, &mut [T]) + Sync + Send,
+) {
+    let mut chunks: Vec<&mut [T]> = states.chunks_mut(width).collect();
+    for_chunks(threads, &mut chunks, |start, part| {
+        for (k, chunk) in part.iter_mut().enumerate() {
+            f((start + k) * width, chunk);
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -376,6 +403,34 @@ mod tests {
         let mut states = vec![0usize; 8];
         let mut workspaces = vec![(); 1];
         for_chunks_with(4, &mut states, &mut workspaces, |_, _, _| {});
+    }
+
+    /// The chunks are those of the width, the last one shorter, each
+    /// with the start of its first item; every item lies in one chunk.
+    #[test]
+    fn for_chunks_of_cuts_the_chunks_of_the_width() {
+        for (len, width) in [(0, 3), (1, 3), (7, 3), (12, 3), (12, 5), (3, 10)] {
+            for threads in [1, 3, 4] {
+                let mut states: Vec<usize> = (0..len).collect();
+                for_chunks_of(threads, &mut states, width, |start, chunk| {
+                    assert_eq!(start % width, 0, "len {len}, width {width}: {start}");
+                    assert_eq!(chunk.len(), width.min(len - start));
+                    for (offset, x) in chunk.iter_mut().enumerate() {
+                        assert_eq!(*x, start + offset);
+                        *x += len;
+                    }
+                });
+                let case = format!("len {len}, width {width}, threads {threads}");
+                assert_eq!(states, (len..2 * len).collect::<Vec<_>>(), "{case}");
+            }
+        }
+    }
+
+    /// A width of zero items is not a chunk.
+    #[test]
+    #[should_panic(expected = "chunk size must be non-zero")]
+    fn for_chunks_of_with_a_zero_width_panics() {
+        for_chunks_of(2, &mut [0, 1], 0, |_, _| {});
     }
 
     /// A loop nested in every chunk of a loop, itself nested in the fixed
