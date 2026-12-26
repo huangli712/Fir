@@ -6,8 +6,12 @@
 //           the frames attached to a direction
 //
 
+mod cross;
+mod dot;
 mod frame;
-mod vector;
+mod norm;
 
+pub use cross::{cross, cross_complex};
+pub use dot::{dot, is_unit};
 pub use frame::transverse;
-pub use vector::{cross, cross_complex, dot, is_unit, norm};
+pub use norm::norm;
