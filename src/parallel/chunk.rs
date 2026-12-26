@@ -62,10 +62,9 @@ fn pull<F, T: Send, W: Send>(
     }
 }
 
-/// [`for_chunks_with`] whose work may fail: `f` returns the failure of
-/// its chunk, and the failure of the first failing chunk in the order of
-/// the items is returned once every chunk has run; the other chunks are
-/// not interrupted.
+/// [`for_chunks_with`] whose work may fail. Returning `Err` does not
+/// interrupt other chunks. Unless a chunk panics, every chunk runs and
+/// the first error in the order of the items is returned, if any.
 ///
 /// `threads` is the number of the threads the loop may use, `states` the
 /// items of the loop, `workspaces` one workspace per worker and `f` the
@@ -76,7 +75,8 @@ fn pull<F, T: Send, W: Send>(
 /// # Panics
 ///
 /// Panics when `workspaces` holds fewer than `n_workers(threads,
-/// states.len())` elements.
+/// states.len())` elements. A panic in `f` takes precedence over any
+/// returned errors and propagates as in [`for_chunks_with`].
 pub fn try_for_chunks_with<T: Send, W: Send, E: Send>(
     threads: usize,
     states: &mut [T],
@@ -113,9 +113,10 @@ pub fn try_for_chunks_with<T: Send, W: Send, E: Send>(
 /// # Panics
 ///
 /// Panics when `workspaces` holds fewer than `n_workers(threads,
-/// states.len())` elements. The panic of a chunk is resumed here once
-/// every chunk has run: the one of the first chunk in the order of the
-/// items when several panicked.
+/// states.len())` elements. If a chunk panics, its worker stops taking
+/// chunks while the others continue. If all workers panic, queued chunks
+/// may never run. Once all workers finish, the caller resumes the panic
+/// of the panicking chunk with the smallest `start`.
 pub fn for_chunks_with<T: Send, W: Send>(
     threads: usize,
     states: &mut [T],
