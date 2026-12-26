@@ -33,9 +33,10 @@ pub fn grid(first: f64, last: f64, step: f64) -> Vec<f64> {
         step.is_finite() && step != 0.0,
         "grid: the step must be finite and non-zero"
     );
-    let n = ((last - first) / step).round();
+    let steps = (last - first) / step;
+    let n = steps.round();
     assert!(
-        n.is_finite() && n >= 0.0 && n < usize::MAX as f64,
+        steps.is_finite() && steps >= 0.0 && n < usize::MAX as f64,
         "grid: {last} is not reached from {first} by steps of {step}"
     );
     stepped_grid(first, step, n as usize + 1)
@@ -98,6 +99,13 @@ mod tests {
     #[should_panic(expected = "grid: 0 is not reached from 1 by steps of 0.5")]
     fn grid_end_behind_first_panics() {
         let _ = grid(1.0, 0.0, 0.5);
+    }
+
+    /// A step in the wrong direction is rejected even for a short interval.
+    #[test]
+    #[should_panic(expected = "grid: -0.25 is not reached from 0 by steps of 1")]
+    fn grid_wrong_direction_within_half_a_step_panics() {
+        let _ = grid(0.0, -0.25, 1.0);
     }
 
     /// An infinite end is rejected.
