@@ -131,11 +131,12 @@ impl Csr {
         self.values.len()
     }
 
-    /// Memory of the matrix in bytes: each entry a column index and a
-    /// value, and a row pointer per row.
+    /// Heap storage in bytes, counting the full capacity of the row
+    /// pointers, column indices and values.
     pub fn bytes(&self) -> usize {
-        self.nnz() * (size_of::<usize>() + size_of::<Complex>())
-            + self.row_ptr.len() * size_of::<usize>()
+        self.row_ptr.capacity() * size_of::<usize>()
+            + self.cols.capacity() * size_of::<usize>()
+            + self.values.capacity() * size_of::<Complex>()
     }
 
     /// The row pointers: `row_ptr[row]..row_ptr[row + 1]` is the range
@@ -190,14 +191,37 @@ impl Csr {
             cols = self.ncols
         );
         let mut y = vec![Complex::ZERO; self.nrows];
-        for (row, y_row) in y.iter_mut().enumerate() {
+        self.mat_vec_rows_into(0, x, &mut y);
+        y
+    }
+
+    /// Overwrites `out` with consecutive rows of the product `A x`.
+    ///
+    /// `first` is the first row to compute, `x` the input vector and
+    /// `out` the output slice, one element per requested row.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `x` does not have one element per column or when
+    /// `first..first + out.len()` lies outside the matrix.
+    pub fn mat_vec_rows_into(&self, first: usize, x: &[Complex], out: &mut [Complex]) {
+        assert_eq!(
+            x.len(),
+            self.ncols,
+            "Csr::mat_vec_rows_into: vector length mismatch"
+        );
+        assert!(
+            first <= self.nrows && out.len() <= self.nrows - first,
+            "Csr::mat_vec_rows_into: rows outside the matrix"
+        );
+        for (offset, y_row) in out.iter_mut().enumerate() {
+            let row = first + offset;
             let mut sum = Complex::ZERO;
             for k in self.row_ptr[row]..self.row_ptr[row + 1] {
                 sum += self.values[k] * x[self.cols[k]];
             }
             *y_row = sum;
         }
-        y
     }
 
     /// The dense matrix of the same entries.
@@ -219,7 +243,7 @@ impl Csr {
     /// The largest violation of Hermiticity: the largest modulus of
     /// `A_ij - conj(A_ji)` over the stored entries, the diagonal
     /// included. A stored entry without its transpose contributes its own
-    /// modulus.
+    /// modulus. Returns `NaN` if any difference has a `NaN` modulus.
     ///
     /// # Panics
     ///
@@ -235,7 +259,11 @@ impl Csr {
         for row in 0..self.nrows {
             for k in self.row_ptr[row]..self.row_ptr[row + 1] {
                 let mirror = self.get(self.cols[k], row).conj();
-                worst = worst.max((self.values[k] - mirror).abs());
+                let diff = (self.values[k] - mirror).abs();
+                if diff.is_nan() {
+                    return diff;
+                }
+                worst = worst.max(diff);
             }
         }
         worst
@@ -359,6 +387,34 @@ mod tests {
         csr.mat_vec(&[Complex::ONE]);
     }
 
+    /// Two row blocks overwrite the entire output, including an empty row.
+    #[test]
+    fn mat_vec_rows_into_overwrites_each_block() {
+        let csr = Csr::from_entries(3, 2, vec![(0, 0, Complex::ONE), (2, 1, Complex::I)]);
+        let x = [Complex::I, -Complex::ONE];
+        let mut y = [Complex::ONE; 3];
+        csr.mat_vec_rows_into(0, &x, &mut y[..1]);
+        csr.mat_vec_rows_into(1, &x, &mut y[1..]);
+        assert_eq!(y, [Complex::I, Complex::ZERO, -Complex::I]);
+        assert_eq!(csr.mat_vec(&x), y);
+    }
+
+    /// The input vector must cover all columns.
+    #[test]
+    #[should_panic(expected = "Csr::mat_vec_rows_into: vector length mismatch")]
+    fn mat_vec_rows_into_wrong_length_panics() {
+        let csr = Csr::from_entries(1, 2, Vec::new());
+        csr.mat_vec_rows_into(0, &[Complex::ONE], &mut [Complex::ZERO]);
+    }
+
+    /// The requested block must fit in the matrix.
+    #[test]
+    #[should_panic(expected = "Csr::mat_vec_rows_into: rows outside the matrix")]
+    fn mat_vec_rows_into_block_past_the_end_panics() {
+        let csr = Csr::from_entries(2, 1, Vec::new());
+        csr.mat_vec_rows_into(1, &[Complex::ONE], &mut [Complex::ZERO; 2]);
+    }
+
     /// The dense matrix needs a row and a column.
     #[test]
     #[should_panic(expected = "DenseMat shape must be >= 1, got 0x0")]
@@ -401,6 +457,11 @@ mod tests {
         // an imaginary diagonal entry
         let diagonal = Csr::from_entries(1, 1, vec![(0, 0, Complex::I)]);
         assert_eq!(diagonal.hermiticity(), 2.0);
+        let dense = diagonal.to_dense();
+        assert!(!diagonal.is_hermitian(0.0));
+        assert!(!dense.is_hermitian(0.0));
+        assert!(diagonal.is_hermitian(2.0));
+        assert!(dense.is_hermitian(2.0));
         // huge entries: the violation is finite
         let huge = Csr::from_entries(
             2,
@@ -415,6 +476,17 @@ mod tests {
         assert!(!huge.is_hermitian(1e290));
     }
 
+    /// A NaN violation must not be lost when taking the maximum.
+    #[test]
+    fn hermiticity_propagates_nan_in_both_storage_formats() {
+        let csr = Csr::from_entries(2, 2, vec![(1, 0, Complex::from(f64::NAN))]);
+        let dense = csr.to_dense();
+        assert!(csr.hermiticity().is_nan());
+        assert!(dense.hermiticity().is_nan());
+        assert!(!csr.is_hermitian(1e-12));
+        assert!(!dense.is_hermitian(1e-12));
+    }
+
     /// The check needs a square matrix.
     #[test]
     #[should_panic(expected = "Csr::hermiticity: the matrix is 1x2")]
@@ -422,9 +494,9 @@ mod tests {
         Csr::from_entries(1, 2, vec![(0, 1, Complex::ONE)]).hermiticity();
     }
 
-    /// The memory is the entries plus the row pointers.
+    /// Merging entries does not release the space reserved for them.
     #[test]
-    fn bytes_count_the_entries_and_the_row_pointers() {
+    fn bytes_counts_the_capacity_of_all_three_arrays() {
         let entries: Vec<(usize, usize, Complex)> =
             (0..5).map(|k| (k % 3, k, Complex::ONE)).collect();
         let csr = Csr::from_entries(3, 5, entries);
@@ -433,5 +505,8 @@ mod tests {
             csr.bytes(),
             5 * (size_of::<usize>() + size_of::<Complex>()) + 4 * size_of::<usize>()
         );
+        let merged = Csr::from_entries(3, 5, vec![(0, 0, Complex::ONE); 5]);
+        assert_eq!(merged.nnz(), 1);
+        assert_eq!(merged.bytes(), csr.bytes());
     }
 }
