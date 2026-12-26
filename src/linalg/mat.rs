@@ -601,38 +601,37 @@ impl DenseMat {
 
     /// The largest departure of the square matrix from Hermiticity: the
     /// largest `|a_ij - conj(a_ji)|` over all pairs, the diagonal
-    /// included, where it is `2 |Im a_ii|`.
+    /// included, where it is `2 |Im a_ii|`. Returns `NaN` if any
+    /// difference has a `NaN` modulus.
     ///
     /// # Panics
     ///
     /// Panics when the matrix is not square.
     pub fn hermiticity(&self) -> f64 {
         assert_eq!(self.rows, self.cols, "hermiticity on non-square matrix");
-        (0..self.rows)
-            .flat_map(|i| {
-                (0..self.cols).map(move |j| (self.get(i, j) - self.get(j, i).conj()).abs())
-            })
-            .fold(0.0, f64::max)
+        let mut worst = 0.0f64;
+        for i in 0..self.rows {
+            for j in i..self.cols {
+                let diff = (self.get(i, j) - self.get(j, i).conj()).abs();
+                if diff.is_nan() {
+                    return diff;
+                }
+                worst = worst.max(diff);
+            }
+        }
+        worst
     }
 
-    /// Whether the square matrix is Hermitian within `tol`; the diagonal
-    /// entries are not compared with their conjugates.
+    /// Whether the matrix is Hermitian: whether [`DenseMat::hermiticity`]
+    /// is at most `tol`.
     ///
-    /// `tol` is the absolute tolerance of every compared pair.
+    /// `tol` is the largest violation accepted.
     ///
     /// # Panics
     ///
     /// Panics when the matrix is not square.
     pub fn is_hermitian(&self, tol: f64) -> bool {
-        assert_eq!(self.rows, self.cols, "is_hermitian on non-square matrix");
-        for i in 0..self.rows {
-            for j in (i + 1)..self.cols {
-                if (self.get(i, j) - self.get(j, i).conj()).abs() > tol {
-                    return false;
-                }
-            }
-        }
-        true
+        self.hermiticity() <= tol
     }
 
     /// Assert `(i, j)` is inside the matrix.
@@ -1143,6 +1142,8 @@ mod tests {
         assert_eq!(a.hermiticity(), 0.0);
         a.set(1, 1, Complex::new(3.0, 0.25));
         assert_eq!(a.hermiticity(), 0.5);
+        assert!(!a.is_hermitian(0.25));
+        assert!(a.is_hermitian(0.5));
         a.set(1, 1, Complex::new(3.0, 0.0));
         a.set(0, 1, Complex::new(2.5, 1.0));
         assert_eq!(a.hermiticity(), 0.5);
