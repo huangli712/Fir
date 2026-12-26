@@ -16,8 +16,10 @@ mod string;
 mod table;
 mod value;
 
+use table::Origin;
+
 pub use diagnostic::Diagnostic;
-pub use table::{Entry, Origin, Table};
+pub use table::{Entry, Table};
 pub use value::Value;
 
 pub use float::{float_array, float_matrix, float_value};
