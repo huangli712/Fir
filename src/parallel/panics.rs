@@ -11,8 +11,8 @@ use std::sync::{Mutex, PoisonError};
 
 use std::panic::catch_unwind;
 
-/// The panic of the first chunk that panicked in the order of the items,
-/// for the caller to resume once every chunk has run.
+/// The panic with the smallest chunk start, for the caller to resume
+/// once all workers finish.
 #[derive(Default)]
 pub(super) struct Panics(Mutex<Option<(usize, Box<dyn Any + Send>)>>);
 
