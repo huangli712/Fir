@@ -22,14 +22,13 @@ use crate::linalg::DenseMat;
 /// # Panics
 ///
 /// Panics when `a` is not square, when `a` is not Hermitian within `1e-12`
-/// (every pair of the strict upper triangle against its conjugate, and the
-/// imaginary part of every diagonal entry), when the Frobenius norm of `a`
-/// is not finite, or when the sweep limit is exceeded (all are programming
-/// errors).
+/// (see [`DenseMat::hermiticity`]; diagonal imaginary parts must be at
+/// most `5e-13` in magnitude), when the Frobenius norm of `a` is not
+/// finite, or when the sweep limit is exceeded (all are programming errors).
 pub fn eigh(a: &DenseMat) -> (Vec<f64>, DenseMat) {
     let n = a.dim();
     assert!(
-        a.is_hermitian(1e-12) && (0..n).all(|i| a.get(i, i).im.abs() <= 1e-12),
+        a.is_hermitian(1e-12),
         "eigh: matrix is not Hermitian within 1e-12"
     );
     let mut work = a.clone();
@@ -431,6 +430,13 @@ mod tests {
         assert_eq!(v.get(0, 0), Complex::ONE);
     }
 
+    /// The diagonal contributes twice its imaginary part to the violation.
+    #[test]
+    #[should_panic(expected = "eigh: matrix is not Hermitian within 1e-12")]
+    fn eigh_diagonal_above_half_the_tolerance_panics() {
+        let _ = eigh(&DenseMat::from_diag(&[Complex::new(1.0, 7.5e-13)]));
+    }
+
     /// A complex diagonal entry makes the matrix non-Hermitian: the
     /// eigenvalues of `[[i, 1], [1, i]]` are `-1 + i` and `1 + i`.
     #[test]
@@ -463,7 +469,7 @@ mod tests {
 
     /// An infinite entry is rejected.
     #[test]
-    #[should_panic(expected = "eigh: the matrix norm is not finite")]
+    #[should_panic(expected = "eigh: matrix is not Hermitian within 1e-12")]
     fn eigh_infinite_entry_panics() {
         let mut a = DenseMat::zeros(2);
         a.set(0, 1, Complex::new(f64::INFINITY, 0.0));
@@ -473,7 +479,7 @@ mod tests {
 
     /// A NaN entry is rejected.
     #[test]
-    #[should_panic(expected = "eigh: the matrix norm is not finite")]
+    #[should_panic(expected = "eigh: matrix is not Hermitian within 1e-12")]
     fn eigh_nan_entry_panics() {
         let mut a = DenseMat::zeros(2);
         a.set(0, 1, Complex::new(f64::NAN, 0.0));
