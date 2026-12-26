@@ -19,14 +19,16 @@
 //! * sparse matrices in the compressed sparse row format (`sparse`)
 //! * Gauss-Legendre rules, an RK4 integrator, bisection, linspace,
 //!   stepped grids, the trapezoidal rule, a Lorentzian, a Gaussian,
-//!   Boltzmann weights, Pade continued fractions and extrema (`math`)
+//!   Boltzmann weights, the fermionic Matsubara frequency, Pade
+//!   continued fractions and extrema (`math`)
 //! * binomial coefficients, gcd and lcm, permutation signs and disjoint
 //!   sets (`combinatorics`)
 //! * C-style `%e` and `%g` number formatting (`format`)
 //! * dot and cross products, lengths and transverse frames of
 //!   three-dimensional vectors (`geometry`)
 //! * atomic file writing and numeric table reading (`fs`)
-//! * parallel loops over chunks and round-robin shards (`parallel`)
+//! * parallel loops over chunks, maps over indices and items, and
+//!   round-robin shards (`parallel`)
 //! * a TOML-subset parser with typed accessors (`toml`)
 //! * closeness comparisons and temporary-path guards for tests (`testing`)
 //! * benchmark environment information (`sys`)
@@ -57,7 +59,8 @@ pub mod linalg;
 
 /// Small numerical tools: Gauss-Legendre rules, an RK4 integrator, bisection,
 /// linspace, stepped grids, the trapezoidal rule, a Lorentzian, a Gaussian,
-/// Boltzmann weights, Pade continued fractions and extrema.
+/// Boltzmann weights, the fermionic Matsubara frequency, Pade continued
+/// fractions and extrema.
 pub mod math;
 
 /// Parallel loops over chunks and round-robin shards.
