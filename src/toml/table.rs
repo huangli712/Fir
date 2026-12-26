@@ -9,7 +9,7 @@ use crate::toml::Value;
 
 /// How a table came into existence; decides which later definitions clash.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Origin {
+pub(super) enum Origin {
     /// Declared by a `[a]` or `[[a]]` header.
     Header,
 
@@ -41,17 +41,17 @@ pub struct Entry {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {
     /// Entries in source order; keys are unique.
-    pub entries: Vec<Entry>,
+    entries: Vec<Entry>,
 
     /// How the table was created.
-    pub origin: Origin,
+    pub(super) origin: Origin,
 }
 
 impl Table {
     /// A new empty table with the given origin.
     ///
     /// `origin` tells how the table was created.
-    pub fn new(origin: Origin) -> Self {
+    pub(super) fn new(origin: Origin) -> Self {
         Table {
             entries: Vec::new(),
             origin,
@@ -110,7 +110,7 @@ impl Table {
     ///
     /// `key` is the key, `line` the 1-based source line and `value` the value
     /// of the entry.
-    pub fn push(&mut self, key: String, line: usize, value: Value) {
+    pub(super) fn push(&mut self, key: String, line: usize, value: Value) {
         self.entries.push(Entry { key, line, value });
     }
 
